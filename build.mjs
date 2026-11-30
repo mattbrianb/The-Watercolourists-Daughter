@@ -635,8 +635,13 @@ page("set-the-table.html", {
     <div class="tt-room">
       <div class="tt-light tt-l-night"></div><div class="tt-light tt-l-day"></div><div class="tt-light tt-l-dusk"></div>
       <div class="tt-stage">
+        <svg class="tt-defs" aria-hidden="true" focusable="false"><defs>
+          <linearGradient id="twd-steel" x1="0" x2="1" y1="0" y2="0"><stop offset="0" class="st-a"/><stop offset="0.45" class="st-b"/><stop offset="1" class="st-a"/></linearGradient>
+          <linearGradient id="twd-blade" x1="0" x2="1" y1="0" y2="0"><stop offset="0" class="st-b"/><stop offset="0.6" class="st-c"/><stop offset="1" class="st-a"/></linearGradient>
+        </defs></svg>
         <div class="tt-table" data-table>
           <div class="tt-wood"></div>
+          <div class="tt-linen"></div>
           <div class="tt-cloths" data-cloths></div>
           <div class="tt-places" data-places></div>
           <div class="tt-centre" data-centre>
