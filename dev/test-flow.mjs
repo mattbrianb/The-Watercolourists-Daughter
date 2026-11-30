@@ -1,0 +1,93 @@
+// End-to-end test of the shop back end through the local dev server.
+//   node dev/server.mjs   (in another terminal)   then   node dev/test-flow.mjs
+import { createHash } from "node:crypto";
+const API = process.env.API || "http://localhost:8767/api";
+const post = async (body, form) => {
+  const r = await fetch(form ? `${API}?action=itn` : API, form
+    ? { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body }
+    : { method: "POST", body: JSON.stringify(body) });
+  return form ? r.text() : r.json();
+};
+let fails = 0;
+const ok = (cond, msg) => { console.log(`${cond ? "PASS" : "FAIL"}  ${msg}`); if (!cond) fails++; };
+const admin = (op, x = {}) => post({ action: "admin", password: "test", op, ...x });
+
+// content
+const content = await (await fetch(`${API}?action=content`)).json();
+ok(content.ok && content.products.length === 3, "public content lists 3 products");
+ok(content.settings.checkout_enabled === true, "checkout is enabled with sandbox keys");
+ok(!JSON.stringify(content).includes("46f0cd694581a"), "content never exposes the merchant key");
+
+// admin auth
+ok((await post({ action: "admin", password: "nope", op: "load" })).ok === false, "wrong password is refused");
+const load = await admin("load");
+ok(load.ok && load.words.length > 10 && load.todo.length >= 8, "admin loads words and to-do list");
+
+// admin edits
+const vintage = load.products.find((p) => p.id === "fruit-flora-vintage");
+let r = await admin("saveProduct", { product: { ...vintage, stock: { small: 2, large: 0 } } });
+ok(r.ok, "set Vintage stock to 2 small, 0 large");
+r = await admin("saveProduct", { product: { ...vintage, prices: { small: "abc", large: 2200 } } });
+ok(!r.ok && /number/.test(r.error), "a non-number price is refused with a plain message");
+r = await admin("saveWords", { words: { home_sentence: "Test sentence from the admin." } });
+const c2 = await (await fetch(`${API}?action=content`)).json();
+ok(r.ok && c2.words.home_sentence === "Test sentence from the admin.", "wording change shows in public content at once");
+await admin("saveWords", { words: { home_sentence: "Limited-edition tablecloths printed from her original artworks." } });
+r = await admin("saveSettings", { settings: { order_email: "orders@example.com" } });
+ok(r.ok, "settings save");
+
+// checkout rules
+const base = "http://localhost:8767/";
+const customer = { first: "Test", last: "Buyer", email: "buyer@example.com", phone: "0820000000" };
+const address = { line1: "1 Test Road", city: "Cape Town", postcode: "8001", province: "Western Cape" };
+r = await post({ action: "checkout", items: [{ id: "fruit-flora-vintage", size: "large", qty: 1 }], customer, delivery: "courier", address, base });
+ok(!r.ok && /sold out/.test(r.error), "sold-out size cannot be bought");
+r = await post({ action: "checkout", items: [{ id: "fruit-flora-vintage", size: "small", qty: 3 }], customer, delivery: "courier", address, base });
+ok(!r.ok && /Only 2/.test(r.error), "cannot buy more than in stock");
+r = await post({ action: "checkout", items: [{ id: "fruit-flora-vintage", size: "small", qty: 1, price: 1 }], customer, delivery: "courier", address, base });
+const f = Object.fromEntries(r.payfast?.fields || []);
+ok(r.ok && f.amount === "2049.00", `price comes from the sheet, plus R150 courier (got ${f.amount})`);
+ok(r.payfast?.url === "https://sandbox.payfast.co.za/eng/process", "sends to the PayFast sandbox");
+r = await post({ action: "checkout", items: [{ id: "fruit-flora-vintage", size: "small", qty: 1 }, { id: "apple-lily", size: "large", qty: 1 }], customer, delivery: "pickup", address: {}, base });
+ok(r.ok && Object.fromEntries(r.payfast.fields).amount === "4099.00", "pick-up needs no address and costs nothing");
+
+// signature matches PayFast's documented method (PHP urlencode, non-blank fields, passphrase last)
+const enc = (v) => encodeURIComponent(String(v).trim()).replace(/%20/g, "+").replace(/[!'()*~]/g, (c) => "%" + c.charCodeAt(0).toString(16).toUpperCase());
+const sig = (pairs, keepBlank) => createHash("md5").update(pairs.filter(([k, v]) => k !== "signature" && (keepBlank || v !== "")).map(([k, v]) => `${k}=${enc(v)}`).join("&")).digest("hex"); // shared sandbox merchant: no passphrase
+const first = await post({ action: "checkout", items: [{ id: "fruit-flora-vintage", size: "small", qty: 1 }], customer, delivery: "courier", address, base });
+const ff = first.payfast.fields;
+ok(Object.fromEntries(ff).signature === sig(ff), "checkout signature is correct");
+
+// payment notice (ITN) as PayFast would send it
+const orderId = first.order;
+const itn = [
+  ["m_payment_id", orderId], ["pf_payment_id", "1234567"], ["payment_status", "COMPLETE"],
+  ["item_name", Object.fromEntries(ff).item_name], ["item_description", ""], ["amount_gross", "2049.00"], ["amount_fee", "-47.13"], ["amount_net", "2001.87"],
+  ["custom_str1", ""], ["custom_int1", ""], ["name_first", "Test"], ["name_last", "Buyer"], ["email_address", "buyer@example.com"], ["merchant_id", "10000100"],
+];
+const body = (pairs) => pairs.map(([k, v]) => `${k}=${enc(v)}`).join("&");
+ok((await post(body([...itn, ["signature", "0000"]]), true)) === "bad signature", "a forged notice is ignored");
+const tampered = itn.map(([k, v]) => [k, k === "amount_gross" ? "1.00" : v]);
+ok((await post(body([...tampered, ["signature", sig(tampered, true)]]), true)) === "amount mismatch", "a wrong amount is not marked paid");
+ok((await post(body([...itn, ["signature", sig(itn, true)]]), true)) === "ok", "a real notice marks the order paid");
+ok((await post(body([...itn, ["signature", sig(itn, true)]]), true)) === "already done", "a repeated notice does nothing twice");
+
+const after = await admin("load");
+const order = after.orders.find((o) => o.order_id === orderId);
+ok(order?.status === "Paid", "order shows as Paid in the admin");
+ok(after.products.find((p) => p.id === "fruit-flora-vintage").stock.small === 1, "stock went from 2 to 1");
+const mail = await (await fetch(API.replace("/api", "/__mail"))).json();
+ok(mail.some((m) => m.to === "orders@example.com" && m.subject.includes(orderId)), "Georgie gets an order email");
+ok(mail.some((m) => m.to === "buyer@example.com"), "the buyer gets a confirmation email");
+
+r = await admin("saveOrder", { order_id: orderId, status: "Sent", notes: "Posted with PUDO" });
+ok(r.ok && (await admin("load")).orders.find((o) => o.order_id === orderId).status === "Sent", "order can be marked Sent");
+
+// waiting list
+r = await post({ action: "waitlist", email: "wait@example.com", id: "fruit-flora-vintage", size: "large" });
+ok(r.ok && (await admin("load")).waitlist.some((w) => w.email === "wait@example.com"), "waiting-list sign-up lands in the sheet");
+
+// put the test stock back so the browser tests start clean
+await admin("saveProduct", { product: { ...vintage, stock: { small: "", large: "" } } });
+console.log(fails ? `\n${fails} failed` : "\nall passed");
+process.exit(fails ? 1 : 0);

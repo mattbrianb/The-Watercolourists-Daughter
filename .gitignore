@@ -1,0 +1,15 @@
+# private working files: never in the public repo
+options/
+reference/
+*.pdf
+PRODUCT.md
+.claude/
+.impeccable/
+site/img/photos/
+site/img/w/art-*
+# local test data
+dev/data.json
+dev/server.log
+node_modules/
+.DS_Store
+Thumbs.db

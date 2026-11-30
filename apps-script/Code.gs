@@ -1,0 +1,432 @@
+/**
+ * The Watercolourist's Daughter: shop back end.
+ * Lives inside the Google Sheet (Extensions > Apps Script). The sheet is the database:
+ *   Products, Words, Settings, Orders, Waiting list, To do.
+ * The website reads content from it, the admin portal edits it, checkout writes orders,
+ * and PayFast's payment notice (ITN) marks orders paid and takes stock off.
+ *
+ * Script properties (Project Settings > Script properties), set by Matt:
+ *   ADMIN_PASSWORD        the password Georgie types into the admin portal
+ *   PAYFAST_MERCHANT_ID   from the PayFast dashboard
+ *   PAYFAST_MERCHANT_KEY  from the PayFast dashboard
+ *   PAYFAST_PASSPHRASE    the passphrase set in PayFast > Settings > Developer settings
+ *   PAYFAST_SANDBOX       "yes" while testing, "no" when live
+ *   WEB_APP_URL           this script's /exec URL after deploying (used for PayFast's notify URL)
+ */
+
+var TZ = 'Africa/Johannesburg';
+var HEAD = {
+  'Products': ['id', 'name', 'script', 'description', 'price_small', 'price_large', 'stock_small', 'stock_large', 'visible'],
+  'Words': ['key', 'page', 'label', 'text'],
+  'Settings': ['key', 'label', 'value'],
+  'Orders': ['order_id', 'created', 'status', 'first_name', 'last_name', 'email', 'phone', 'delivery', 'address', 'items', 'subtotal', 'shipping', 'total', 'payfast_payment_id', 'paid_at', 'notes', 'items_json'],
+  'Waiting list': ['created', 'email', 'product', 'size', 'notified'],
+  'To do': ['task', 'where', 'done']
+};
+var STATUSES = ['Awaiting payment', 'Paid', 'Sent', 'Collected', 'Cancelled', 'Payment failed'];
+var SIZES = ['small', 'large'];
+
+// ------------------------------------------------------------------ setup (run once from the editor)
+function setup() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  Object.keys(HEAD).forEach(function (name) {
+    var sh = ss.getSheetByName(name) || ss.insertSheet(name);
+    if (sh.getLastRow() === 0) {
+      sh.appendRow(HEAD[name]);
+      sh.getRange(1, 1, 1, HEAD[name].length).setFontWeight('bold');
+      sh.setFrozenRows(1);
+    }
+    if (sh.getLastRow() === 1) {
+      var rows = { 'Products': SEED.products, 'Words': SEED.words, 'Settings': SEED.settings, 'To do': SEED.todo }[name] || [];
+      rows.forEach(function (o) { append_(name, o); });
+    }
+  });
+  var first = ss.getSheetByName('Sheet1');
+  if (first && ss.getSheets().length > 1 && first.getLastRow() === 0) ss.deleteSheet(first);
+  return 'Sheet ready';
+}
+
+// ------------------------------------------------------------------ web entry points
+function doGet(e) {
+  var action = (e && e.parameter && e.parameter.action) || '';
+  try {
+    if (action === 'content') return json_(publicContent_());
+    return json_({ ok: true, service: 'twd-shop' });
+  } catch (err) {
+    return json_({ ok: false, error: String(err.message || err) });
+  }
+}
+
+function doPost(e) {
+  try {
+    if (e.parameter && e.parameter.action === 'itn') return text_(itn_(e));
+    var body = JSON.parse((e.postData && e.postData.contents) || '{}');
+    if (body.action === 'checkout') return json_(checkout_(body));
+    if (body.action === 'waitlist') return json_(waitlist_(body));
+    if (body.action === 'admin') return json_(admin_(body));
+    return json_({ ok: false, error: 'Unknown action' });
+  } catch (err) {
+    return json_({ ok: false, error: String(err.message || err) });
+  }
+}
+
+// ------------------------------------------------------------------ public content
+function publicContent_() {
+  var cache = CacheService.getScriptCache();
+  var hit = cache.get('content');
+  if (hit) return JSON.parse(hit);
+  var words = {};
+  table_('Words').forEach(function (w) { words[w.key] = String(w.text); });
+  var s = settings_();
+  var out = {
+    ok: true,
+    words: words,
+    products: table_('Products').map(productOut_),
+    settings: {
+      shipping_fee: num_(s.shipping_fee) || 0,
+      free_shipping_from: num_(s.free_shipping_from),
+      pickup_enabled: yes_(s.pickup_enabled),
+      low_stock_at: num_(s.low_stock_at) || 0,
+      checkout_enabled: !!prop_('PAYFAST_MERCHANT_ID')
+    }
+  };
+  cache.put('content', JSON.stringify(out), 60);
+  return out;
+}
+
+function productOut_(p) {
+  return {
+    id: String(p.id), name: String(p.name), script: String(p.script || ''), description: String(p.description || ''),
+    prices: { small: num_(p.price_small), large: num_(p.price_large) },
+    stock: { small: num_(p.stock_small), large: num_(p.stock_large) },
+    visible: yes_(p.visible)
+  };
+}
+
+// ------------------------------------------------------------------ checkout
+function checkout_(b) {
+  if (!prop_('PAYFAST_MERCHANT_ID')) return { ok: false, error: 'Online payment is not switched on yet.' };
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var products = {};
+    table_('Products').forEach(function (p) { products[p.id] = productOut_(p); });
+    var s = settings_();
+    var items = Array.isArray(b.items) ? b.items : [];
+    if (!items.length || items.length > 20) return { ok: false, error: 'Your bag is empty.' };
+
+    var lines = [], subtotal = 0;
+    for (var i = 0; i < items.length; i++) {
+      var it = items[i], p = products[it.id], size = String(it.size), qty = Math.floor(Number(it.qty));
+      if (!p || !p.visible) return { ok: false, error: 'One of the items in your bag is no longer available.' };
+      if (SIZES.indexOf(size) < 0 || !(qty >= 1 && qty <= 10)) return { ok: false, error: 'Please check the sizes and quantities in your bag.' };
+      var price = p.prices[size];
+      if (price == null) return { ok: false, error: p.name + ' is not available in that size.' };
+      var stock = p.stock[size];
+      if (stock != null && qty > stock) {
+        return { ok: false, error: stock === 0 ? itemName_(p) + ' (' + sizeLabel_(size) + ') has just sold out.' : 'Only ' + stock + ' of ' + itemName_(p) + ' (' + sizeLabel_(size) + ') left.' };
+      }
+      subtotal += price * qty;
+      lines.push({ id: p.id, name: itemName_(p), size: size, label: sizeLabel_(size), qty: qty, price: price });
+    }
+
+    var delivery = b.delivery === 'pickup' && yes_(s.pickup_enabled) ? 'pickup' : 'courier';
+    var freeFrom = num_(s.free_shipping_from);
+    var shipping = delivery === 'courier' && !(freeFrom != null && subtotal >= freeFrom) ? (num_(s.shipping_fee) || 0) : 0;
+    var total = subtotal + shipping;
+
+    var c = b.customer || {}, a = b.address || {};
+    var first = clean_(c.first, 60), last = clean_(c.last, 60), email = clean_(c.email, 120), phone = clean_(c.phone, 30);
+    if (!first || !last) return { ok: false, error: 'Please add your name.' };
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { ok: false, error: 'Please check your email address.' };
+    var address = '';
+    if (delivery === 'courier') {
+      var line1 = clean_(a.line1, 120), city = clean_(a.city, 60), postcode = clean_(a.postcode, 10);
+      if (!line1 || !city || !postcode) return { ok: false, error: 'Please complete your delivery address.' };
+      address = [line1, clean_(a.line2, 120), city, clean_(a.province, 40), postcode].filter(String).join(', ');
+    }
+
+    var base = String(b.base || '');
+    if (!/^https?:\/\/[^\s]+\/$/.test(base)) return { ok: false, error: 'Checkout could not start. Please refresh the page and try again.' };
+
+    var orderId = 'TWD-' + Utilities.formatDate(new Date(), TZ, 'yyMMdd') + '-' + Math.floor(1000 + Math.random() * 9000);
+    append_('Orders', {
+      order_id: orderId, created: now_(), status: 'Awaiting payment',
+      first_name: first, last_name: last, email: email, phone: phone ? "'" + phone : '',
+      delivery: delivery === 'pickup' ? 'Local pick-up' : 'Courier', address: address,
+      items: lines.map(function (l) { return l.qty + ' × ' + l.name + ' (' + l.label + ')'; }).join('\n'),
+      subtotal: subtotal, shipping: shipping, total: total, items_json: JSON.stringify(lines)
+    });
+
+    var sandbox = yes_(prop_('PAYFAST_SANDBOX'));
+    var fields = [
+      ['merchant_id', prop_('PAYFAST_MERCHANT_ID')],
+      ['merchant_key', prop_('PAYFAST_MERCHANT_KEY')],
+      ['return_url', base + 'thank-you.html?order=' + orderId],
+      ['cancel_url', base + 'index.html#bag'],
+      ['notify_url', webAppUrl_() + '?action=itn'],
+      ['name_first', first],
+      ['name_last', last],
+      ['email_address', email],
+      ['m_payment_id', orderId],
+      ['amount', total.toFixed(2)],
+      ['item_name', ('The Watercolourist’s Daughter ' + orderId).slice(0, 100)],
+      ['item_description', lines.map(function (l) { return l.qty + ' x ' + l.name + ' ' + l.label; }).join(', ').slice(0, 255)]
+    ];
+    fields.push(['signature', signature_(fields, prop_('PAYFAST_PASSPHRASE'))]);
+    return {
+      ok: true, order: orderId,
+      payfast: { url: (sandbox ? 'https://sandbox.payfast.co.za' : 'https://www.payfast.co.za') + '/eng/process', fields: fields }
+    };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// ------------------------------------------------------------------ PayFast payment notice (ITN)
+function itn_(e) {
+  var raw = (e.postData && e.postData.contents) || '';
+  var pairs = raw.split('&').filter(String).map(function (kv) {
+    var i = kv.indexOf('=');
+    return [decodeURIComponent(kv.slice(0, i)), decodeURIComponent(kv.slice(i + 1).replace(/\+/g, ' '))];
+  });
+  var data = {};
+  pairs.forEach(function (p) { data[p[0]] = p[1]; });
+  var unsigned = pairs.filter(function (p) { return p[0] !== 'signature'; });
+
+  // 1. the signature must match
+  if (signature_(unsigned, prop_('PAYFAST_PASSPHRASE'), true) !== data.signature) return 'bad signature';
+  // 2. it must be for this merchant
+  if (String(data.merchant_id) !== String(prop_('PAYFAST_MERCHANT_ID'))) return 'wrong merchant';
+  // 3. PayFast must confirm it sent it
+  var host = yes_(prop_('PAYFAST_SANDBOX')) ? 'https://sandbox.payfast.co.za' : 'https://www.payfast.co.za';
+  var check = UrlFetchApp.fetch(host + '/eng/query/validate', {
+    method: 'post', contentType: 'application/x-www-form-urlencoded', payload: paramString_(unsigned, true), muteHttpExceptions: true
+  }).getContentText().trim();
+  if (check !== 'VALID') return 'not valid';
+
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var order = table_('Orders').filter(function (o) { return o.order_id === data.m_payment_id; })[0];
+    if (!order) return 'no order';
+    if (order.status !== 'Awaiting payment' && order.status !== 'Payment failed') return 'already done';
+    // 4. the amount must match the order
+    if (Math.abs(Number(data.amount_gross) - Number(order.total)) > 0.01) {
+      update_('Orders', order._row, { notes: 'PayFast amount ' + data.amount_gross + ' did not match the order total. Check before sending.' });
+      return 'amount mismatch';
+    }
+    if (data.payment_status !== 'COMPLETE') {
+      update_('Orders', order._row, { status: 'Payment failed', payfast_payment_id: data.pf_payment_id || '' });
+      return 'not complete';
+    }
+    update_('Orders', order._row, { status: 'Paid', payfast_payment_id: data.pf_payment_id || '', paid_at: now_() });
+    takeStock_(JSON.parse(order.items_json || '[]'));
+    CacheService.getScriptCache().remove('content');
+    notify_(order);
+    return 'ok';
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function takeStock_(lines) {
+  var rows = table_('Products');
+  lines.forEach(function (l) {
+    var p = rows.filter(function (r) { return r.id === l.id; })[0];
+    if (!p) return;
+    var key = 'stock_' + l.size, cur = num_(p[key]);
+    if (cur == null) return; // not counted
+    var patch = {};
+    patch[key] = Math.max(0, cur - l.qty);
+    p[key] = patch[key];
+    update_('Products', p._row, patch);
+  });
+}
+
+function notify_(order) {
+  var to = String(settings_().order_email || '').trim();
+  var summary = 'Order ' + order.order_id + '\n\n' + order.items + '\n\nSubtotal: R' + order.subtotal +
+    '\nDelivery: R' + order.shipping + ' (' + order.delivery + ')\nTotal paid: R' + order.total +
+    '\n\n' + order.first_name + ' ' + order.last_name + '\n' + order.email + '\n' + String(order.phone).replace(/^'/, '') +
+    (order.address ? '\n' + order.address : '');
+  if (to) MailApp.sendEmail({ to: to, subject: 'New order ' + order.order_id + ': R' + order.total, body: summary });
+  MailApp.sendEmail({
+    to: order.email, replyTo: to || undefined, name: 'The Watercolourist’s Daughter',
+    subject: 'Your order ' + order.order_id,
+    body: 'Dear ' + order.first_name + ',\n\nThank you for your order. Here is what you bought:\n\n' + order.items +
+      '\n\nTotal paid: R' + order.total + '\n\n' +
+      (order.delivery === 'Local pick-up' ? 'We will email you to arrange a time to collect.' : 'We will let you know when it is on its way.') +
+      '\n\nWith love,\nGeorgia\nThe Watercolourist’s Daughter'
+  });
+}
+
+// ------------------------------------------------------------------ waiting list
+function waitlist_(b) {
+  var email = clean_(b.email, 120);
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { ok: false, error: 'Please check your email address.' };
+  var p = table_('Products').filter(function (r) { return r.id === b.id; })[0];
+  if (!p) return { ok: false, error: 'That product could not be found.' };
+  append_('Waiting list', { created: now_(), email: email, product: itemName_(productOut_(p)), size: sizeLabel_(String(b.size)), notified: '' });
+  return { ok: true };
+}
+
+// ------------------------------------------------------------------ admin portal
+function admin_(b) {
+  var pass = prop_('ADMIN_PASSWORD');
+  if (!pass) return { ok: false, error: 'The admin password has not been set up yet. Ask Matt.' };
+  if (String(b.password || '') !== pass) { Utilities.sleep(800); return { ok: false, error: 'That password is not right.', auth: false }; }
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var res = adminOp_(b);
+    if (b.op !== 'load') CacheService.getScriptCache().remove('content');
+    return res;
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function adminOp_(b) {
+  if (b.op === 'load') {
+    var orders = table_('Orders').reverse().slice(0, 300).map(function (o) {
+      return { order_id: o.order_id, created: String(o.created), status: o.status, name: o.first_name + ' ' + o.last_name, email: o.email,
+        phone: String(o.phone || '').replace(/^'/, ''), delivery: o.delivery, address: o.address, items: o.items,
+        subtotal: o.subtotal, shipping: o.shipping, total: o.total, notes: o.notes };
+    });
+    return {
+      ok: true,
+      products: table_('Products').map(productOut_),
+      words: table_('Words').map(function (w) { return { key: w.key, page: w.page, label: w.label, text: String(w.text) }; }),
+      settings: table_('Settings').map(function (s) { return { key: s.key, label: s.label, value: s.value }; }),
+      orders: orders,
+      waitlist: table_('Waiting list').map(function (w) { return { row: w._row, created: String(w.created), email: w.email, product: w.product, size: w.size, notified: yes_(w.notified) }; }),
+      todo: table_('To do').map(function (t) { return { row: t._row, task: t.task, where: t.where, done: yes_(t.done) }; }),
+      statuses: STATUSES,
+      checkout_enabled: !!prop_('PAYFAST_MERCHANT_ID'),
+      sandbox: yes_(prop_('PAYFAST_SANDBOX'))
+    };
+  }
+  if (b.op === 'saveProduct') {
+    var p = b.product || {};
+    var row = table_('Products').filter(function (r) { return r.id === p.id; })[0];
+    if (!row) return { ok: false, error: 'Product not found.' };
+    var patch = { name: clean_(p.name, 80), script: clean_(p.script, 40), description: String(p.description || '').slice(0, 3000), visible: p.visible ? 'yes' : 'no' };
+    if (!patch.name) return { ok: false, error: 'The product needs a name.' };
+    SIZES.forEach(function (s) {
+      patch['price_' + s] = blankOrNum_(p.prices && p.prices[s], 'Price');
+      patch['stock_' + s] = blankOrNum_(p.stock && p.stock[s], 'Stock', true);
+    });
+    update_('Products', row._row, patch);
+    return { ok: true };
+  }
+  if (b.op === 'saveWords') {
+    var rows = table_('Words');
+    Object.keys(b.words || {}).forEach(function (k) {
+      var r = rows.filter(function (x) { return x.key === k; })[0];
+      if (r) update_('Words', r._row, { text: String(b.words[k]).slice(0, 5000) });
+    });
+    return { ok: true };
+  }
+  if (b.op === 'saveSettings') {
+    var srows = table_('Settings');
+    Object.keys(b.settings || {}).forEach(function (k) {
+      var r = srows.filter(function (x) { return x.key === k; })[0];
+      if (r) update_('Settings', r._row, { value: String(b.settings[k]).slice(0, 200) });
+    });
+    return { ok: true };
+  }
+  if (b.op === 'saveOrder') {
+    var o = table_('Orders').filter(function (x) { return x.order_id === b.order_id; })[0];
+    if (!o) return { ok: false, error: 'Order not found.' };
+    var op = {};
+    if (STATUSES.indexOf(b.status) >= 0) op.status = b.status;
+    if (b.notes != null) op.notes = String(b.notes).slice(0, 1000);
+    update_('Orders', o._row, op);
+    return { ok: true };
+  }
+  if (b.op === 'saveTodo' || b.op === 'saveWaitlist') {
+    var name = b.op === 'saveTodo' ? 'To do' : 'Waiting list';
+    var col = b.op === 'saveTodo' ? 'done' : 'notified';
+    var t = table_(name).filter(function (x) { return x._row === Number(b.row); })[0];
+    if (!t) return { ok: false, error: 'That line could not be found. Refresh and try again.' };
+    var tp = {}; tp[col] = b.value ? 'yes' : '';
+    update_(name, t._row, tp);
+    return { ok: true };
+  }
+  if (b.op === 'addTodo') {
+    var task = clean_(b.task, 200);
+    if (!task) return { ok: false, error: 'Write the task first.' };
+    append_('To do', { task: task, where: clean_(b.where, 40), done: '' });
+    return { ok: true };
+  }
+  return { ok: false, error: 'Unknown admin action' };
+}
+
+// ------------------------------------------------------------------ PayFast signature
+function pfEncode_(v) {
+  return encodeURIComponent(String(v).trim()).replace(/%20/g, '+').replace(/[!'()*~]/g, function (c) {
+    return '%' + c.charCodeAt(0).toString(16).toUpperCase();
+  });
+}
+// Checkout signs only the non-blank fields; the ITN signs every posted field, blanks included.
+function paramString_(pairs, keepBlank) {
+  return pairs.filter(function (p) { return keepBlank || (p[1] !== '' && p[1] != null); }).map(function (p) { return p[0] + '=' + pfEncode_(p[1]); }).join('&');
+}
+function signature_(pairs, passphrase, keepBlank) {
+  var str = paramString_(pairs.filter(function (p) { return p[0] !== 'signature'; }), keepBlank);
+  if (passphrase) str += '&passphrase=' + pfEncode_(passphrase);
+  return Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, str, Utilities.Charset.UTF_8).map(function (b) {
+    return ('0' + (b & 0xff).toString(16)).slice(-2);
+  }).join('');
+}
+
+// ------------------------------------------------------------------ sheet helpers
+function sheet_(name) { return SpreadsheetApp.getActiveSpreadsheet().getSheetByName(name); }
+function headers_(sh) { return sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String); }
+function table_(name) {
+  var sh = sheet_(name);
+  if (!sh || sh.getLastRow() < 2) return [];
+  var h = headers_(sh);
+  var v = sh.getRange(2, 1, sh.getLastRow() - 1, h.length).getValues();
+  return v.map(function (r, i) {
+    var o = { _row: i + 2 };
+    h.forEach(function (k, j) { o[k] = r[j]; });
+    return o;
+  }).filter(function (o) { return h.some(function (k) { return o[k] !== '' && o[k] != null; }); });
+}
+function update_(name, row, patch) {
+  var sh = sheet_(name), h = headers_(sh);
+  var cur = sh.getRange(row, 1, 1, h.length).getValues()[0];
+  sh.getRange(row, 1, 1, h.length).setValues([h.map(function (k, j) { return k in patch ? patch[k] : cur[j]; })]);
+}
+function append_(name, obj) {
+  var sh = sheet_(name), h = headers_(sh);
+  sh.appendRow(h.map(function (k) { return k in obj ? obj[k] : ''; }));
+}
+function settings_() {
+  var o = {};
+  table_('Settings').forEach(function (s) { o[s.key] = s.value; });
+  return o;
+}
+
+// ------------------------------------------------------------------ small helpers
+function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+function text_(s) { return ContentService.createTextOutput(String(s)).setMimeType(ContentService.MimeType.TEXT); }
+function prop_(k) { return PropertiesService.getScriptProperties().getProperty(k) || ''; }
+function webAppUrl_() { return prop_('WEB_APP_URL') || ScriptApp.getService().getUrl(); }
+function now_() { return Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm'); }
+function num_(v) { if (v === '' || v == null) return null; var n = Number(String(v).replace(/[R\s,]/g, '')); return isNaN(n) ? null : n; }
+function yes_(v) { return v === true || /^(yes|y|true|1)$/i.test(String(v == null ? '' : v).trim()); }
+function clean_(v, max) { return String(v == null ? '' : v).replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, max); }
+function blankOrNum_(v, what, whole) {
+  if (v === '' || v == null) return '';
+  var n = Number(String(v).replace(/[R\s,]/g, ''));
+  if (isNaN(n) || n < 0 || (whole && n % 1)) throw new Error(what + ' must be a number (or left empty).');
+  return n;
+}
+function itemName_(p) { return p.name + (p.script ? ' ' + p.script : ''); }
+function sizeLabel_(size) {
+  var w = table_('Words').filter(function (x) { return x.key === 'size_' + size + '_label'; })[0];
+  return w ? String(w.text) : size;
+}

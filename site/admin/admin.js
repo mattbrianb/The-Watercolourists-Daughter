@@ -1,0 +1,480 @@
+// Shop admin for The Watercolourist's Daughter.
+// Connected mode: reads and writes the Google Sheet through the Apps Script web app.
+// Preview mode (no api in js/config.js): everything is saved in this browser only, and the
+// website in the same browser shows the edits, so Georgia can try things before go-live.
+(() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const API = (window.SHOP_CONFIG && window.SHOP_CONFIG.api) || "";
+  const PREVIEW = !API;
+  const SEED = window.SHOP_SEED;
+  const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  const rand = (n) => (n === "" || n == null ? "" : "R" + Math.round(Number(n)).toLocaleString("en-ZA").replace(/[\s,  ]/g, " "));
+  const num = (v) => (v === "" || v == null || isNaN(Number(v)) ? null : Number(v));
+  const yes = (v) => v === true || /^(yes|y|true|1)$/i.test(String(v ?? "").trim());
+  const ls = {
+    get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+    del(k) { try { localStorage.removeItem(k); } catch {} },
+  };
+  const SIZES = ["small", "large"];
+  const sizeName = (s) => (D?.words.find((w) => w.key === `size_${s}_label`)?.text) || s;
+
+  let D = null; // everything the admin shows
+  let password = "";
+  try { password = sessionStorage.getItem("twd-admin-pass") || ""; } catch {}
+  let tab = "start";
+  let dirty = false;
+  let orderFilter = "send";
+
+  // ================================================================ data access
+  async function call(op, extra = {}) {
+    if (PREVIEW) return previewCall(op, extra);
+    const r = await fetch(API, { method: "POST", body: JSON.stringify({ action: "admin", password, op, ...extra }) });
+    return r.json();
+  }
+
+  function previewSeed() {
+    return {
+      products: SEED.products.map((p) => ({
+        id: p.id, name: p.name, script: p.script || "", description: p.description || "",
+        prices: { small: num(p.price_small), large: num(p.price_large) },
+        stock: { small: num(p.stock_small), large: num(p.stock_large) }, visible: yes(p.visible),
+      })),
+      words: SEED.words.map((w) => ({ ...w })),
+      settings: SEED.settings.map((s) => ({ ...s })),
+      todo: SEED.todo.map((t, i) => ({ row: i + 2, task: t.task, where: t.where, done: yes(t.done) })),
+      orders: [], waitlist: [],
+      statuses: ["Awaiting payment", "Paid", "Sent", "Collected", "Cancelled", "Payment failed"],
+      checkout_enabled: false, sandbox: true,
+    };
+  }
+  function previewPublish(state) {
+    ls.set("twd-preview-admin", state);
+    const s = Object.fromEntries(state.settings.map((x) => [x.key, x.value]));
+    ls.set("twd-preview", {
+      words: Object.fromEntries(state.words.map((w) => [w.key, w.text])),
+      products: state.products,
+      settings: {
+        shipping_fee: num(s.shipping_fee) || 0, free_shipping_from: num(s.free_shipping_from),
+        pickup_enabled: yes(s.pickup_enabled), low_stock_at: num(s.low_stock_at) || 0, checkout_enabled: false,
+      },
+    });
+  }
+  function checkNum(v, what, whole) {
+    if (v === "" || v == null) return null;
+    const n = Number(String(v).replace(/[R\s,]/g, ""));
+    if (isNaN(n) || n < 0 || (whole && n % 1)) throw new Error(`${what} must be a number (or left empty).`);
+    return n;
+  }
+  function previewCall(op, x) {
+    const st = ls.get("twd-preview-admin") || previewSeed();
+    try {
+      if (op === "load") return { ok: true, ...st };
+      if (op === "saveProduct") {
+        const i = st.products.findIndex((p) => p.id === x.product.id);
+        const p = x.product;
+        if (!String(p.name).trim()) throw new Error("The product needs a name.");
+        st.products[i] = {
+          ...st.products[i], name: p.name.trim(), script: p.script.trim(), description: p.description, visible: !!p.visible,
+          prices: Object.fromEntries(SIZES.map((s) => [s, checkNum(p.prices[s], "Price")])),
+          stock: Object.fromEntries(SIZES.map((s) => [s, checkNum(p.stock[s], "Stock", true)])),
+        };
+      }
+      if (op === "saveWords") st.words.forEach((w) => { if (w.key in x.words) w.text = x.words[w.key]; });
+      if (op === "saveSettings") st.settings.forEach((s) => { if (s.key in x.settings) s.value = x.settings[s.key]; });
+      if (op === "saveTodo") { const t = st.todo.find((t) => t.row === x.row); if (t) t.done = !!x.value; }
+      if (op === "addTodo") {
+        if (!x.task.trim()) throw new Error("Write the task first.");
+        st.todo.push({ row: Math.max(1, ...st.todo.map((t) => t.row)) + 1, task: x.task.trim(), where: x.where || "", done: false });
+      }
+      previewPublish(st);
+      return { ok: true };
+    } catch (e) { return { ok: false, error: e.message }; }
+  }
+
+  async function load() {
+    const r = await call("load");
+    if (!r.ok) {
+      if (r.auth === false || /password/i.test(r.error)) { signOut(r.error); return false; }
+      toast(r.error, true);
+      return false;
+    }
+    D = r;
+    return true;
+  }
+
+  // ================================================================ start up
+  async function boot() {
+    const mode = $("[data-mode]");
+    if (PREVIEW) {
+      mode.hidden = false;
+      mode.innerHTML = `<strong>Preview mode.</strong> Your changes are saved in this browser only, and the website shows them on this device. Once Matt connects the Google Sheet, changes go live for everyone. <button type="button" data-reset>Start the preview again</button>`;
+      $("[data-reset]").addEventListener("click", () => {
+        if (!confirm("Clear all your preview changes and go back to the starting wording and prices?")) return;
+        ls.del("twd-preview-admin"); ls.del("twd-preview"); location.reload();
+      });
+      if (!ls.get("twd-preview-admin")) previewPublish(previewSeed());
+      await load();
+      showApp();
+      return;
+    }
+    if (!password) { $("[data-login]").hidden = false; $("[data-login-form] input").focus(); return; }
+    if (await load()) showApp();
+  }
+
+  $("[data-login-form]").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const btn = $("button", e.target);
+    password = e.target.password.value;
+    btn.disabled = true; btn.textContent = "Signing in…";
+    $("[data-login-error]").textContent = "";
+    try {
+      if (await load()) {
+        try { sessionStorage.setItem("twd-admin-pass", password); } catch {}
+        $("[data-login]").hidden = true;
+        showApp();
+      }
+    } catch { $("[data-login-error]").textContent = "Couldn’t reach the shop. Check your internet connection and try again."; }
+    btn.disabled = false; btn.textContent = "Sign in";
+  });
+
+  function signOut(msg) {
+    password = "";
+    try { sessionStorage.removeItem("twd-admin-pass"); } catch {}
+    $("[data-app]").hidden = true;
+    $("[data-login]").hidden = false;
+    $("[data-login-error]").textContent = msg || "";
+  }
+
+  function showApp() {
+    $("[data-app]").hidden = false;
+    if (!PREVIEW && !D.checkout_enabled) {
+      const mode = $("[data-mode]");
+      mode.hidden = false;
+      mode.innerHTML = "<strong>Payments are not switched on yet.</strong> Customers can browse and fill their bag, but can’t pay until Matt connects PayFast.";
+    } else if (!PREVIEW && D.sandbox) {
+      const mode = $("[data-mode]");
+      mode.hidden = false;
+      mode.innerHTML = "<strong>Test payments.</strong> PayFast is in test mode, so no real money moves yet.";
+    }
+    const tabs = $$("[data-tab]");
+    tabs.forEach((b) => b.addEventListener("click", () => go(b.dataset.tab)));
+    const hash = location.hash.slice(1);
+    go(tabs.some((b) => b.dataset.tab === hash) ? hash : "start", true);
+  }
+
+  function go(t, force) {
+    if (dirty && !force && !confirm("You have changes that aren’t saved. Leave without saving?")) return;
+    dirty = false;
+    tab = t;
+    $$("[data-tab]").forEach((b) => (b.dataset.tab === t ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current")));
+    history.replaceState(null, "", `#${t}`);
+    render();
+    window.scrollTo({ top: 0 });
+  }
+  window.addEventListener("beforeunload", (e) => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
+
+  function render() {
+    const toSend = D.orders.filter((o) => o.status === "Paid").length;
+    const pill = $("[data-orders-count]");
+    pill.hidden = !toSend; pill.textContent = toSend;
+    const panel = $("[data-panel]");
+    panel.innerHTML = ({ start, products, words, orders, waitlist, settings, help })[tab]();
+    ({ start: wireStart, products: wireProducts, words: wireWords, orders: wireOrders, waitlist: wireWaitlist, settings: wireSettings, help: () => {} })[tab](panel);
+    $$("input, textarea, select", panel).forEach((el) => el.addEventListener("input", () => { if (!el.closest("[data-nodirty]")) dirty = true; }));
+    $$("textarea", panel).forEach(autosize);
+  }
+  function autosize(t) {
+    const fit = () => { t.style.height = "auto"; t.style.height = `${t.scrollHeight + 2}px`; };
+    t.addEventListener("input", fit);
+    requestAnimationFrame(fit);
+  }
+
+  let toastTimer;
+  function toast(msg, bad) {
+    const t = $("[data-toast]");
+    t.textContent = msg;
+    t.classList.toggle("is-bad", !!bad);
+    t.classList.add("is-on");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove("is-on"), bad ? 6000 : 3000);
+  }
+  const savedMsg = () => (PREVIEW ? "Saved in your preview." : "Saved. The website updates within about a minute.");
+
+  async function save(btn, op, extra, after) {
+    const label = btn.textContent;
+    btn.disabled = true; btn.textContent = "Saving…";
+    try {
+      const r = await call(op, extra);
+      if (!r.ok) { toast(r.error || "That didn’t save.", true); return false; }
+      dirty = false;
+      if (after) after();
+      await load();
+      toast(savedMsg());
+      return true;
+    } catch {
+      toast("Couldn’t reach the shop. Check your internet connection and try again.", true);
+      return false;
+    } finally {
+      btn.disabled = false; btn.textContent = label;
+    }
+  }
+
+  // ================================================================ start here
+  function start() {
+    const soldOut = [], low = [];
+    const lowAt = num(D.settings.find((s) => s.key === "low_stock_at")?.value) || 0;
+    D.products.forEach((p) => SIZES.forEach((s) => {
+      const n = p.stock[s];
+      const name = `${p.name}${p.script ? " " + p.script : ""}, ${sizeName(s)}`;
+      if (n === 0) soldOut.push(name); else if (n != null && n <= lowAt) low.push(`${name} (${n} left)`);
+    }));
+    const toSend = D.orders.filter((o) => o.status === "Paid").length;
+    const waiting = D.waitlist.filter((w) => !w.notified).length;
+    const todo = D.todo;
+    const left = todo.filter((t) => !t.done).length;
+    return `
+      <h1>Start here</h1>
+      <div class="a-grid3">
+        <button type="button" class="a-stat" data-go="orders"><span class="a-stat-n">${toSend}</span><span>${toSend === 1 ? "order" : "orders"} to send</span></button>
+        <button type="button" class="a-stat" data-go="products"><span class="a-stat-n">${soldOut.length}</span><span>sold out</span></button>
+        <button type="button" class="a-stat" data-go="waitlist"><span class="a-stat-n">${waiting}</span><span>waiting for a restock</span></button>
+      </div>
+      ${soldOut.length || low.length ? `<div class="a-card a-note">
+        ${soldOut.length ? `<p><strong>Sold out:</strong> ${soldOut.map(esc).join("; ")}</p>` : ""}
+        ${low.length ? `<p><strong>Running low:</strong> ${low.map(esc).join("; ")}</p>` : ""}
+      </div>` : ""}
+      <section class="a-card">
+        <h2>Your to-do list</h2>
+        <p class="a-hint">${left ? `${left} still to do. Tick each one when it’s done.` : "All done. Lovely."}</p>
+        <ul class="a-todo" data-nodirty>
+          ${todo.map((t) => `<li><label class="a-check"><input type="checkbox" data-todo="${t.row}"${t.done ? " checked" : ""}> <span>${esc(t.task)}</span></label>${t.where ? `<button type="button" class="a-link" data-go="${tabFor(t.where)}">Go to ${esc(t.where)}</button>` : ""}</li>`).join("")}
+        </ul>
+        <form class="a-inline" data-add-todo data-nodirty>
+          <label class="a-field a-grow"><span>Add something to remember</span><input name="task" maxlength="200"></label>
+          <button class="a-btn a-btn-quiet" type="submit">Add</button>
+        </form>
+      </section>`;
+  }
+  const tabFor = (where) => ({ Products: "products", Words: "words", Wording: "words", Settings: "settings", Orders: "orders" })[where] || "start";
+  function wireStart(panel) {
+    $$("[data-go]", panel).forEach((b) => b.addEventListener("click", () => go(b.dataset.go)));
+    $$("[data-todo]", panel).forEach((c) => c.addEventListener("change", async () => {
+      const r = await call("saveTodo", { row: Number(c.dataset.todo), value: c.checked });
+      if (!r.ok) { toast(r.error, true); c.checked = !c.checked; return; }
+      await load(); render();
+    }));
+    $("[data-add-todo]", panel).addEventListener("submit", async (e) => {
+      e.preventDefault();
+      await save($("button", e.target), "addTodo", { task: e.target.task.value, where: "" });
+      render();
+    });
+  }
+
+  // ================================================================ products
+  function products() {
+    return `
+      <h1>Products and stock</h1>
+      <p class="a-hint">Change a name, description, price or stock count, then press <strong>Save</strong> under that product. Leave a stock box empty if you don’t want it counted; set it to 0 to show “sold out” and open the waiting list. Stock goes down by itself when someone pays.</p>
+      ${D.products.map((p) => `
+      <form class="a-card a-product" data-product="${esc(p.id)}">
+        <div class="a-product-head">
+          <img src="../img/w/${esc((SEED.covers || {})[p.id] || "p21")}-560.jpg" alt="" width="96" height="120">
+          <div>
+            <h2>${esc(p.name)}${p.script ? ` <span class="a-script">${esc(p.script)}</span>` : ""}</h2>
+            <a class="a-link" href="../${esc(p.id)}.html" target="_blank" rel="noopener">See its page</a>
+          </div>
+        </div>
+        <div class="a-row2">
+          <label class="a-field"><span>Name</span><input name="name" value="${esc(p.name)}" required></label>
+          <label class="a-field"><span>Palette word in script <em>(optional, e.g. Vintage)</em></span><input name="script" value="${esc(p.script)}"></label>
+        </div>
+        <label class="a-field"><span>Description</span><textarea name="description" rows="4">${esc(p.description)}</textarea></label>
+        <table class="a-sizes">
+          <thead><tr><th scope="col">Size</th><th scope="col">Price (rand)</th><th scope="col">In stock</th></tr></thead>
+          <tbody>${SIZES.map((s) => `<tr>
+            <th scope="row">${esc(sizeName(s))}</th>
+            <td><input aria-label="Price for ${esc(sizeName(s))}" name="price_${s}" inputmode="decimal" value="${p.prices[s] ?? ""}"></td>
+            <td><input aria-label="Stock for ${esc(sizeName(s))}" name="stock_${s}" inputmode="numeric" value="${p.stock[s] ?? ""}" placeholder="not counted"></td>
+          </tr>`).join("")}</tbody>
+        </table>
+        <label class="a-check"><input type="checkbox" name="visible"${p.visible ? " checked" : ""}> <span>Show this product on the website</span></label>
+        <div class="a-actions"><button class="a-btn" type="submit">Save ${esc(p.name)}${p.script ? " " + esc(p.script) : ""}</button></div>
+      </form>`).join("")}`;
+  }
+  function wireProducts(panel) {
+    $$("[data-product]", panel).forEach((f) => f.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const product = {
+        id: f.dataset.product, name: f.elements.name.value, script: f.elements.script.value, description: f.elements.description.value, visible: f.elements.visible.checked,
+        prices: Object.fromEntries(SIZES.map((s) => [s, f[`price_${s}`].value.trim()])),
+        stock: Object.fromEntries(SIZES.map((s) => [s, f[`stock_${s}`].value.trim()])),
+      };
+      if (await save($('button[type="submit"]', f), "saveProduct", { product })) render();
+    }));
+  }
+
+  // ================================================================ wording
+  function words() {
+    const pages = [...new Set(D.words.map((w) => w.page))];
+    return `
+      <h1>Wording</h1>
+      <div class="a-card a-note">
+        <p>Change any text, then press <strong>Save wording</strong> at the bottom.</p>
+        <p>Little tricks: put a word between stars for italics, like <code>*Lindy Acton*</code>. Leave an empty line to start a new paragraph. <code>{free_from}</code> and <code>{shipping_fee}</code> show the amounts from Delivery and settings, so they stay right if you change them.</p>
+      </div>
+      <form data-words>
+        ${pages.map((pg) => `<section class="a-card"><h2>${esc(pg)}</h2>
+          ${D.words.filter((w) => w.page === pg).map((w) => `<label class="a-field"><span>${esc(w.label)}</span><textarea name="${esc(w.key)}" rows="2">${esc(w.text)}</textarea></label>`).join("")}
+        </section>`).join("")}
+        <div class="a-sticky"><button class="a-btn" type="submit">Save wording</button></div>
+      </form>`;
+  }
+  function wireWords(panel) {
+    const f = $("[data-words]", panel);
+    f.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const words = {};
+      D.words.forEach((w) => { if (f[w.key].value !== w.text) words[w.key] = f[w.key].value; });
+      if (!Object.keys(words).length) { toast("Nothing has changed yet."); return; }
+      await save($('button[type="submit"]', f), "saveWords", { words });
+    });
+  }
+
+  // ================================================================ orders
+  function orders() {
+    const list = orderFilter === "send" ? D.orders.filter((o) => o.status === "Paid") : D.orders;
+    return `
+      <h1>Orders</h1>
+      <p class="a-hint">New paid orders arrive here and by email. When you’ve posted one, set it to <strong>Sent</strong> (or <strong>Collected</strong>) and save. “Awaiting payment” means the customer started checkout but hasn’t paid.</p>
+      <div class="a-filter" role="group" aria-label="Show">
+        <button type="button" data-filter="send" aria-pressed="${orderFilter === "send"}">To send</button>
+        <button type="button" data-filter="all" aria-pressed="${orderFilter === "all"}">All orders</button>
+      </div>
+      ${list.length ? list.map((o) => `
+      <form class="a-card a-order" data-order="${esc(o.order_id)}">
+        <div class="a-order-head">
+          <h2>${esc(o.order_id)}</h2>
+          <span class="a-status" data-s="${esc(o.status)}">${esc(o.status)}</span>
+        </div>
+        <p class="a-hint">${esc(o.created)}</p>
+        <div class="a-row2">
+          <div>
+            <p class="a-items">${esc(o.items).replace(/\n/g, "<br>")}</p>
+            <p>Subtotal ${rand(o.subtotal)}, delivery ${Number(o.shipping) ? rand(o.shipping) : "free"}, <strong>total ${rand(o.total)}</strong></p>
+          </div>
+          <div>
+            <p><strong>${esc(o.name)}</strong><br><a href="mailto:${esc(o.email)}">${esc(o.email)}</a>${o.phone ? `<br>${esc(o.phone)}` : ""}</p>
+            <p>${esc(o.delivery)}${o.address ? `<br>${esc(o.address)}` : ""}</p>
+          </div>
+        </div>
+        <div class="a-row2">
+          <label class="a-field"><span>Status</span><select name="status">${D.statuses.map((s) => `<option${s === o.status ? " selected" : ""}>${esc(s)}</option>`).join("")}</select></label>
+          <label class="a-field"><span>Notes (only you see these)</span><input name="notes" value="${esc(o.notes || "")}"></label>
+        </div>
+        <div class="a-actions"><button class="a-btn" type="submit">Save order</button></div>
+      </form>`).join("") : `<div class="a-card"><p>${orderFilter === "send" ? "Nothing to send right now." : PREVIEW ? "Orders will appear here once the shop is connected and customers can pay." : "No orders yet."}</p></div>`}`;
+  }
+  function wireOrders(panel) {
+    $$("[data-filter]", panel).forEach((b) => b.addEventListener("click", () => { orderFilter = b.dataset.filter; render(); }));
+    $$("[data-order]", panel).forEach((f) => f.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (await save($('button[type="submit"]', f), "saveOrder", { order_id: f.dataset.order, status: f.status.value, notes: f.notes.value })) render();
+    }));
+  }
+
+  // ================================================================ waiting list
+  function waitlist() {
+    const list = D.waitlist.slice().reverse();
+    return `
+      <h1>Waiting list</h1>
+      <p class="a-hint">People who asked to hear when a sold-out size comes back. When the new batch is in, email them, then tick <strong>Emailed</strong>.</p>
+      ${list.length ? `<div class="a-card">
+        <button type="button" class="a-btn a-btn-quiet" data-copy>Copy the emails still waiting</button>
+        <table class="a-table"><thead><tr><th scope="col">Email</th><th scope="col">Wants</th><th scope="col">Since</th><th scope="col">Emailed</th></tr></thead>
+        <tbody data-nodirty>${list.map((w) => `<tr><td>${esc(w.email)}</td><td>${esc(w.product)}, ${esc(w.size)}</td><td>${esc(w.created)}</td><td><input type="checkbox" aria-label="Emailed ${esc(w.email)}" data-wl="${w.row}"${w.notified ? " checked" : ""}></td></tr>`).join("")}</tbody></table>
+      </div>` : `<div class="a-card"><p>${PREVIEW ? "Sign-ups will appear here once the shop is connected." : "No one is waiting yet."}</p></div>`}`;
+  }
+  function wireWaitlist(panel) {
+    $("[data-copy]", panel)?.addEventListener("click", async () => {
+      const emails = [...new Set(D.waitlist.filter((w) => !w.notified).map((w) => w.email))].join(", ");
+      try { await navigator.clipboard.writeText(emails); toast("Emails copied. Paste them into the BCC line of your email."); }
+      catch { prompt("Copy these emails:", emails); }
+    });
+    $$("[data-wl]", panel).forEach((c) => c.addEventListener("change", async () => {
+      const r = await call("saveWaitlist", { row: Number(c.dataset.wl), value: c.checked });
+      if (!r.ok) { toast(r.error, true); c.checked = !c.checked; return; }
+      await load();
+    }));
+  }
+
+  // ================================================================ settings
+  function settings() {
+    return `
+      <h1>Delivery and settings</h1>
+      <form class="a-card" data-settings>
+        ${D.settings.map((s) => s.key === "pickup_enabled"
+          ? `<label class="a-field"><span>${esc(s.label)}</span><select name="${esc(s.key)}"><option value="yes"${yes(s.value) ? " selected" : ""}>Yes</option><option value="no"${yes(s.value) ? "" : " selected"}>No</option></select></label>`
+          : `<label class="a-field"><span>${esc(s.label)}</span><input name="${esc(s.key)}" value="${esc(s.value)}"${s.key === "order_email" ? ' type="email" autocomplete="email"' : ' inputmode="decimal"'}></label>`).join("")}
+        <div class="a-actions"><button class="a-btn" type="submit">Save settings</button></div>
+      </form>
+      <div class="a-card a-note">
+        <h2>Payments</h2>
+        <p>${PREVIEW ? "Not connected yet. Matt is setting up PayFast." : !D.checkout_enabled ? "PayFast isn’t switched on yet. Ask Matt." : D.sandbox ? "PayFast is in test mode: no real money moves." : "PayFast is live. Money from sales goes to your bank account."}</p>
+      </div>`;
+  }
+  function wireSettings(panel) {
+    const f = $("[data-settings]", panel);
+    f.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const out = {};
+      for (const s of D.settings) {
+        const v = f[s.key].value.trim();
+        if (["shipping_fee", "free_shipping_from", "low_stock_at"].includes(s.key) && v !== "" && isNaN(Number(v.replace(/[R\s,]/g, "")))) {
+          toast(`“${s.label}” needs a number.`, true); f[s.key].focus(); return;
+        }
+        out[s.key] = ["shipping_fee", "free_shipping_from", "low_stock_at"].includes(s.key) ? v.replace(/[R\s,]/g, "") : v;
+      }
+      await save($('button[type="submit"]', f), "saveSettings", { settings: out });
+    });
+  }
+
+  // ================================================================ help
+  function help() {
+    return `
+      <h1>Help</h1>
+      <section class="a-card">
+        <h2>What you can do here</h2>
+        <ul class="a-list">
+          <li><strong>Products and stock:</strong> names, descriptions, prices, how many you have, and whether a product shows on the site.</li>
+          <li><strong>Wording:</strong> every heading and paragraph on the website, including the Dear Reader letter.</li>
+          <li><strong>Orders:</strong> see who bought what and where to send it. Mark orders as sent.</li>
+          <li><strong>Waiting list:</strong> who wants to hear about the next batch.</li>
+          <li><strong>Delivery and settings:</strong> courier fee, free-shipping amount, local pick-up, and where order emails go.</li>
+        </ul>
+      </section>
+      <section class="a-card">
+        <h2>Ask Matt for</h2>
+        <ul class="a-list">
+          <li>New photos, or a new product (it needs its own photos and page).</li>
+          <li>Adding the video.</li>
+          <li>Anything about payments, PayFast or the web address.</li>
+          <li>Changing your admin password.</li>
+        </ul>
+      </section>
+      <section class="a-card">
+        <h2>Good to know</h2>
+        <ul class="a-list">
+          <li>Changes show on the website within about a minute. Refresh the page to see them.</li>
+          <li>You can also see everything in the Google Sheet. Edit there only if Matt shows you how.</li>
+          <li>When someone pays, you get an email and the order appears under Orders. Stock goes down by itself.</li>
+        </ul>
+      </section>`;
+  }
+
+  boot().catch(() => {
+    $("[data-login]").hidden = false;
+    $("[data-login-error]").textContent = "Couldn’t reach the shop. Check your internet connection and try again.";
+  });
+})();

@@ -1,0 +1,94 @@
+# Going live: Matt's setup guide
+
+The site works today in **preview mode**: Georgie can open `admin/index.html`, change wording, prices, stock and settings, and see them on the site in the same browser. Nothing is shared with anyone else, and nobody can pay yet.
+
+To make it real, there are four jobs, in this order. Total time is about an hour, plus waiting for PayFast to approve Georgie's account.
+
+| # | Job | Who | Time |
+|---|-----|-----|------|
+| 1 | Connect the Google Sheet | Matt | 15 min |
+| 2 | Put the site online (GitHub Pages) | Matt | 15 min |
+| 3 | PayFast account | **Georgie signs up**, Matt connects it | 20 min + approval |
+| 4 | Test one order end to end | Matt | 10 min |
+
+---
+
+## 1. Connect the Google Sheet
+
+The sheet is the shop's database: products, wording, settings, orders, waiting list and Georgie's to-do list. Georgie never has to open it; the admin portal edits it for her.
+
+1. In your Google Drive, create a new **Google Sheet** called `TWD Shop`. Share it with Georgie (Editor) so she can see orders there too if she likes.
+2. In the sheet: **Extensions → Apps Script**.
+3. Delete what's in `Code.gs` and paste in the whole of [`apps-script/Code.gs`](apps-script/Code.gs).
+4. Click **+ → Script**, name it `Seed`, and paste in the whole of [`apps-script/Seed.gs`](apps-script/Seed.gs).
+5. Save. At the top, choose the function **`setup`** and press **Run**. Google asks for permission (it's your own script): allow it. The sheet now has six tabs filled with the starting content.
+6. **Project Settings (gear icon) → Script properties → Add**:
+   - `ADMIN_PASSWORD`: a password for Georgie (give it to her, not by email if you can help it)
+   - `PAYFAST_SANDBOX`: `yes` (leave the PayFast keys empty for now)
+7. **Deploy → New deployment → type: Web app**
+   - Execute as: **Me**
+   - Who has access: **Anyone**
+   - Deploy, then copy the **Web app URL** (ends in `/exec`).
+8. Add one more script property: `WEB_APP_URL` = that URL.
+9. Open [`site/js/config.js`](site/js/config.js) and paste the URL between the quotes for `api`.
+
+From now on the website reads the sheet, and Georgie signs into the admin with her password.
+
+> If you change `Code.gs` later: **Deploy → Manage deployments → edit → Version: New version**. Otherwise the old code keeps running.
+
+## 2. Put the site online
+
+Done. The repository `mattbrianb/The-Watercolourists-Daughter` publishes the `site` folder to GitHub Pages on every push to `main` (see `.github/workflows/pages.yml`):
+
+- Site: https://mattbrianb.github.io/The-Watercolourists-Daughter/
+- Admin: https://mattbrianb.github.io/The-Watercolourists-Daughter/admin/index.html (bookmark it on Georgie's phone)
+
+While Georgie reviews, every page carries `noindex` so search engines stay away. When the domain goes live, set `DRAFT = false` in `build.mjs` and rebuild.
+
+Custom domain: buy it (e.g. on Domains.co.za), add it under the repo's **Settings → Pages → Custom domain**, and follow GitHub's DNS steps. Checkout works out its return links from the page address, so nothing else changes; place one test order on the new domain to be sure.
+
+When you change wording **defaults**, photos or layout in `build.mjs`, run `node build.mjs`, commit and push. Georgie's own edits live in the sheet and are never overwritten by a rebuild.
+
+## 3. PayFast
+
+**Georgie must do the sign-up herself**: it needs her ID, bank details and proof of address, and the money goes to her account. Go to payfast.io → Sign up → individual/sole proprietor.
+
+Once approved, you (with her login, or her sitting with you):
+
+1. PayFast dashboard → **Settings → Developer settings**: copy the **Merchant ID** and **Merchant Key**, and **set a passphrase** (a long random phrase).
+2. Add script properties: `PAYFAST_MERCHANT_ID`, `PAYFAST_MERCHANT_KEY`, `PAYFAST_PASSPHRASE`.
+3. Keep `PAYFAST_SANDBOX` = `yes` until step 4 passes, then change it to `no`.
+
+The checkout already sends buyers to PayFast with the right total and signature (checked against PayFast's own test system), and PayFast tells the sheet when a payment goes through: the order turns to **Paid**, stock goes down, and Georgie and the buyer both get an email.
+
+## 4. Test one order
+
+With `PAYFAST_SANDBOX` = `yes`, buy a tablecloth on the live site. PayFast's sandbox lets you "pay" with test funds. Then check:
+
+- The order appears in the admin under **Orders** as **Paid** (refresh after a minute).
+- Stock went down (if a count was set).
+- The order email arrived at the address in **Delivery and settings**.
+
+If the order stays on **Awaiting payment**, PayFast's notice didn't reach the script: open Apps Script → **Executions** to see why, and make sure `WEB_APP_URL` is the `/exec` URL.
+
+Then set `PAYFAST_SANDBOX` to `no`, and do one real purchase of the cheapest item and refund it from the PayFast dashboard.
+
+---
+
+## Things to decide (Matt, not Georgie)
+
+- **Courier fee.** I set R150 as a starting point. Check against your actual courier (The Courier Guy, PUDO lockers, Aramex). Georgie can change it herself in the admin.
+- **Where order emails go.** Georgie fills this in under Delivery and settings (it's on her to-do list).
+- **Admin password.** Changing it means editing the `ADMIN_PASSWORD` script property.
+- **Kelly's photo credit.** The footer says "Photographs by Kelly". Check with Kelly how she'd like it.
+- **Privacy and returns pages.** Selling online in South Africa needs a returns/refunds policy and a privacy notice (POPIA). Once Georgie has the wording, I can add them as pages.
+
+## For later (ask Claude)
+
+- New products or new photos (these need a page and pictures, so they're done in `build.mjs`).
+- The video on Our story.
+- Napkins as real products.
+
+## Testing locally
+
+`node dev/server.mjs` runs the site at http://localhost:8767 with the real `Code.gs` against a pretend sheet (`dev/data.json`), using PayFast's public sandbox test merchant. Admin password: `test`. `node dev/test-flow.mjs` runs 25 checks on checkout, stock, payments, the admin and the waiting list.
