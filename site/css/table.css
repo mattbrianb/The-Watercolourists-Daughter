@@ -46,7 +46,7 @@
 .tt-cloth {
   position: absolute; inset: 0; border-radius: 1.6cqw; background-size: 56cqw auto; background-repeat: repeat; background-position: 0 0;
   box-shadow: 0 1.4cqw 3cqw var(--color-shadow);
-  clip-path: inset(0 100% 0 0);
+  opacity: 0; transform-origin: 0% 50%; will-change: transform, opacity;
 }
 .tt-cloth::after {
   content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
@@ -57,7 +57,8 @@
 }
 
 /* ---------------------------------------------------------- place settings */
-.tt-places { position: absolute; inset: 0; }
+.tt-cloths { z-index: 1; }
+.tt-places { position: absolute; inset: 0; z-index: 2; }
 .tt-place { --P: 12.5cqw; position: absolute; left: var(--x); top: var(--y); width: var(--P); aspect-ratio: 1; transform: translate(-50%, -50%) rotate(var(--r)); }
 .tt-place:nth-child(1) { --x: 22%; --y: 20%; --r: 180deg; }
 .tt-place:nth-child(2) { --x: 50%; --y: 20%; --r: 180deg; }
@@ -66,7 +67,7 @@
 .tt-place:nth-child(5) { --x: 50%; --y: 80%; --r: 0deg; }
 .tt-place:nth-child(6) { --x: 78%; --y: 80%; --r: 0deg; }
 .tt-plate {
-  position: absolute; inset: 0; border-radius: 50%;
+  position: absolute; inset: 0; border-radius: 50%; will-change: transform;
   background: radial-gradient(circle at 38% 32%, var(--color-porcelain) 0 55%, var(--color-porcelain-2) 100%);
   box-shadow: 0 0.6cqw 1.2cqw var(--color-shadow);
 }
@@ -94,12 +95,12 @@
   position: absolute; left: -58%; top: 12%; width: 26%; height: 76%; border-radius: 0.3cqw;
   background-size: 400%; background-position: 30% 40%; background-color: var(--color-porcelain);
   box-shadow: 0 0.4cqw 0.8cqw var(--color-shadow);
-  transition: background-position 900ms var(--ease-in-out);
+  transform-origin: 50% 50%; will-change: transform;
 }
 .tt-napkin::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(100deg, transparent 40%, var(--color-shadow) 50%, transparent 60%); opacity: 0.35; }
 
 /* ---------------------------------------------------------- the centre of the table */
-.tt-centre { position: absolute; left: 50%; top: 50%; display: flex; align-items: center; gap: 4cqw; transform: translate(-50%, -50%); }
+.tt-centre { z-index: 2; position: absolute; left: 50%; top: 50%; display: flex; align-items: center; gap: 4cqw; transform: translate(-50%, -50%); }
 .tt-candle { position: relative; width: 3.6cqw; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, var(--color-porcelain) 0 32%, var(--color-gold) 34% 100%); box-shadow: 0 0.5cqw 1cqw var(--color-shadow); }
 .tt-candle i { position: absolute; left: 50%; top: 50%; width: 9cqw; aspect-ratio: 1; border-radius: 50%; transform: translate(-50%, -50%); background: radial-gradient(circle, var(--color-flame) 0 6%, color-mix(in oklab, var(--color-flame-2) 45%, transparent) 14%, transparent 62%); transition: opacity 900ms var(--ease-in-out); mix-blend-mode: screen; }
 /* the scene only exists with script, so the unlit and empty states are scoped to it */
@@ -184,11 +185,6 @@
   .tt-hint::after { display: none; }
 }
 
-/* the rolled edge of the cloth being pulled across */
-.tt-edge { position: absolute; top: -1%; bottom: -1%; left: -1.6cqw; width: 3.2cqw; border-radius: 1.6cqw; pointer-events: none; opacity: 0;
-  background: linear-gradient(90deg, transparent, var(--color-shadow) 35%, color-mix(in oklab, var(--color-porcelain) 55%, transparent) 55%, var(--color-shadow) 75%, transparent);
-  box-shadow: 1.2cqw 0 2.4cqw var(--color-shadow); transition: opacity 200ms var(--ease-out); will-change: transform; }
-
 /* wide screens: the table sits beside the place card */
 @media (min-width: 80rem) {
   .tt-card { width: min(380px, 32vw); bottom: auto; top: 50%; transform: translateY(-50%); }
@@ -211,3 +207,10 @@
   .tt-sizes .tt-avail { display: none; }
 }
 @media (max-width: 47.99rem) { .tt-sizes .tt-avail { display: none; } .tt-card h2 { font-size: 1.6rem; } }
+
+/* the photograph at the bottom of the dive */
+.tt-photo { position: absolute; inset: 0; z-index: 4; overflow: hidden; opacity: 0; pointer-events: none; background: var(--color-room); will-change: opacity, clip-path; }
+.tt-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; will-change: transform; }
+.tt-photo-b { opacity: 0; }
+.tt-photo::after { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 50%, transparent 55%, var(--color-night) 100%); }
+.tt-steps { height: 600svh; }

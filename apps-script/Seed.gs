@@ -300,5 +300,37 @@ var SEED = {
   "fruit-flora-vintage": "d-vintage",
   "fruit-flora-white": "d-white",
   "apple-lily": "d-apple-lily"
+ },
+ "scenes": {
+  "fruit-flora-vintage": [
+   [
+    "s05",
+    "An apricot on the Vintage cloth, seen from above"
+   ],
+   [
+    "s04",
+    "The Vintage print close up, with an apricot"
+   ]
+  ],
+  "fruit-flora-white": [
+   [
+    "s02",
+    "A loaf wrapped in a White napkin, tied with string, on a wooden board"
+   ],
+   [
+    "s15",
+    "Napkins in all three paintings folded on a wooden board"
+   ]
+  ],
+  "apple-lily": [
+   [
+    "s16",
+    "A red pepper on a white plate set on Apple Lily, seen from above"
+   ],
+   [
+    "s10",
+    "Apples and pears on an Apple Lily napkin, seen from above"
+   ]
+  ]
  }
 };

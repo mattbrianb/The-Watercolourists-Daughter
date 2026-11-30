@@ -104,7 +104,9 @@ const PHOTOS = {
       ["p14", "The Vintage tablecloth draped over a wooden fence in a sunny field"],
       ["p15", "The Vintage tablecloth hanging on a fence, its oranges and violets catching the light"],
       ["p25", "The Vintage tablecloth thrown over a bentwood chair beside orange flowers"],
+      ["s04", "An apricot resting on the Vintage print, seen from above"],
     ],
+    scenes: [["s05", "An apricot on the Vintage cloth, seen from above"], ["s04", "The Vintage print close up, with an apricot"]],
   },
   "fruit-flora-white": {
     detail: "d-white",
@@ -115,7 +117,9 @@ const PHOTOS = {
       ["p04", "The White tablecloth draped over a wooden fence under a blue sky"],
       ["p16", "The White tablecloth on a garden table with its folds spilling onto the grass"],
       ["p20", "The White tablecloth pooled around a table in the shade"],
+      ["s02", "A loaf wrapped in a White napkin and tied with string, on a wooden board"],
     ],
+    scenes: [["s02", "A loaf wrapped in a White napkin, tied with string, on a wooden board"], ["s15", "Napkins in all three paintings folded on a wooden board"]],
   },
   "apple-lily": {
     detail: "d-apple-lily",
@@ -126,7 +130,11 @@ const PHOTOS = {
       ["p09", "The Apple Lily tablecloth hanging on a fence in a green field"],
       ["p08", "The Apple Lily tablecloth over a fence rail, shadows falling across the grass"],
       ["p06", "The Apple Lily tablecloth hung along a fence under tall pine trees"],
+      ["p31", "Apple Lily spread on the grass with a basket of berries and a silver jug"],
+      ["p27", "Apple Lily behind a wicker stool with a jug of kale"],
+      ["s10", "Apples and pears on an Apple Lily napkin"],
     ],
+    scenes: [["s16", "A red pepper on a white plate set on Apple Lily, seen from above"], ["s10", "Apples and pears on an Apple Lily napkin, seen from above"]],
   },
 };
 
@@ -509,6 +517,8 @@ const SHOOT = [
   ["p03", "Fruit & Flora White draped over a fence corner"],
   ["p20", "Fruit & Flora White pooled around a table in the shade"],
   ["p08", "Apple Lily over a fence rail, shadows on the grass"],
+  ["p29", "Apple Lily behind a wicker stool with a jug of kale"],
+  ["p33", "A basket of berries and a silver jug on Apple Lily"],
 ];
 page("video.html", {
   title: "Video · The Watercolourist’s Daughter",
@@ -551,7 +561,21 @@ page("napkins.html", {
       <h1 id="n-h">Napkins</h1>
       <p ${w("napkins_text")}</p>${waitForm("napkins", "Leave your email and we’ll tell you the day the napkins arrive.")}
     </div>
-    <figure>${img("p24", "Fruit & Flora Vintage folded over a bentwood chair beside orange flowers", { sizes: "(min-width: 60rem) 40vw, 100vw" })}</figure>
+    <figure>${img("s14", "Napkins in Fruit & Flora and Apple Lily folded on a wooden board", { sizes: "(min-width: 60rem) 40vw, 100vw" })}</figure>
+  </div>
+</section>
+
+<section class="sec napkin-uses" aria-labelledby="nu-h">
+  <div class="container">
+    <h2 id="nu-h" class="sec-title">Around the table</h2>
+    <ul class="mosaic">${[
+      ["s15", "Napkins in all three paintings folded on a board"],
+      ["s01", "A loaf wrapped in a napkin and tied with string"],
+      ["s03", "A bunch of rosemary tied with a napkin"],
+      ["s08", "Apples and pears on an Apple Lily napkin"],
+      ["s13", "Napkins folded on a wooden board beside the cloth"],
+      ["s12", "A pear resting on an Apple Lily napkin"],
+    ].map(([id, alt]) => `<li>${img(id, alt, { sizes: "(min-width: 60rem) 30vw, 50vw" })}</li>`).join("")}</ul>
   </div>
 </section>`,
 });
@@ -623,6 +647,7 @@ page("set-the-table.html", {
         </div>
       </div>
     </div>
+    <div class="tt-photo" data-photo aria-hidden="true"><img class="tt-photo-a" src="img/w/${PHOTOS[PRODUCTS[0].id].scenes[0][0]}-1024.jpg" width="1024" height="1536" alt="" loading="lazy" decoding="async"><img class="tt-photo-b" src="img/w/${(PHOTOS[PRODUCTS[0].id].scenes[1] || PHOTOS[PRODUCTS[0].id].scenes[0])[0]}-1024.jpg" width="1024" height="1536" alt="" loading="lazy" decoding="async"></div>
     <div class="tt-card" data-card aria-live="polite"></div>
     <ol class="tt-dots" data-dots aria-hidden="true"></ol>
   </div>
@@ -654,7 +679,7 @@ page("thank-you.html", {
 });
 
 // ================================================================ data files
-const SEED = { products: PRODUCTS, words: WORDS, settings: SETTINGS, todo: TODO, covers: Object.fromEntries(Object.entries(PHOTOS).map(([id, p]) => [id, p.cover])), details: Object.fromEntries(Object.entries(PHOTOS).map(([id, p]) => [id, p.detail])) };
+const SEED = { products: PRODUCTS, words: WORDS, settings: SETTINGS, todo: TODO, covers: Object.fromEntries(Object.entries(PHOTOS).map(([id, p]) => [id, p.cover])), details: Object.fromEntries(Object.entries(PHOTOS).map(([id, p]) => [id, p.detail])), scenes: Object.fromEntries(Object.entries(PHOTOS).map(([id, p]) => [id, p.scenes || []])) };
 writeFileSync(new URL("js/shop-data.js", OUT), `// Generated by build.mjs: the starting content. The live site reads the Google Sheet when it is connected.\nwindow.SHOP_SEED = ${JSON.stringify(SEED, null, 1)};\n`);
 mkdirSync(GAS, { recursive: true });
 writeFileSync(new URL("Seed.gs", GAS), `// Generated by build.mjs: the starting rows setup() writes into an empty sheet.\nvar SEED = ${JSON.stringify(SEED, null, 1)};\n`);
