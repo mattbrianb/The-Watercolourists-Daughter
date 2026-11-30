@@ -1,5 +1,5 @@
 /* Hallmark · shape: gallery shop (photo-led home, catalogue, product sheet, letter) · genre: editorial · theme: custom (inherits Georgie's mock-ups) · job: buy · idea: "a daughter laying her mother's paintings on your table" · vibe: "wine, gold rabbit, white linen, painted abundance"
- * paper: oklch(99.4% 0.002 60) · accent: oklch(29% 0.095 12) · display: Forum · body: Cormorant Garamond · hero: three paintings, three tables, edge to edge under the wine bar · nav: wine bar, menu left, rabbit centred, bag right · footer: wine band, rabbit and three link columns · imagery: photographs (Kelly's shoot for Georgie) · signature: the three printed paintings shown side by side as the first screen
+ * paper: oklch(99.4% 0.002 60) · accent: oklch(29% 0.095 12) · display: Forum · body: Cormorant Garamond · hero: three paintings, three tables, edge to edge under the wine bar · nav: wine bar, menu left, rabbit centred, bag right · footer: wine band, rabbit and three link columns · imagery: photographs (the shoot for Georgie) · signature: the three printed paintings shown side by side as the first screen
  * axes: light/roman-serif/chromatic-wine · posture: restrained · contrast: pass · fold: pass · v2.0.0 */
 /* Hallmark · pre-emit critique: P2 H2 E2 S2 R1 V2 · weakest: R, the brand's caps headings and script name lock-up are Georgie's own, kept by request */
 /* waive 67: the menu panel's caps entries are Georgie's own index from her mock-up (Home page, Your table, Our story, Limited edition), set at display size; kept at the client's request
@@ -123,12 +123,10 @@ h1, h2, h3 { font-weight: 400; letter-spacing: var(--tracking-display); line-hei
 .card { display: grid; gap: var(--space-sm); text-decoration: none; color: var(--color-ink); transition: transform var(--dur-short) var(--ease-out); }
 .card-img { display: block; aspect-ratio: 4 / 5; overflow: hidden; background: var(--color-paper-2); margin-bottom: var(--space-xs); }
 .card-img img { width: 100%; height: 100%; object-fit: cover; transition: transform 700ms var(--ease-out), opacity 500ms var(--ease-out); }
-.card-img .card-alt { position: absolute; inset: 0; opacity: 0; }
 .card:active { transform: scale(0.99); }
 @media (hover: hover) and (pointer: fine) {
   .card:hover { transform: translateY(-2px); }
   .card:hover .card-img img { transform: scale(1.03); }
-  .card:hover .card-img .card-alt { opacity: 1; }
 }
 .card h3 { font-size: var(--text-title); }
 .card-price { color: var(--color-muted); }
@@ -340,7 +338,112 @@ body.bag-lock { overflow: hidden; }
 .js .letter-pic[data-reveal] img { clip-path: inset(0 0 100% 0); transform: scale(1.06); transition: clip-path 1100ms var(--ease-in-out), transform 1600ms var(--ease-out); }
 .js .letter-pic[data-reveal].is-in img { clip-path: inset(0 0 0 0); transform: none; }
 @media (prefers-reduced-motion: reduce) { .js .letter-pic[data-reveal] img { clip-path: none; transform: none; } }
-/* touch screens never hover, so the hover photo is never shown or downloaded there */
-@media not ((hover: hover) and (pointer: fine)) { .card-img .card-alt { display: none; } }
 /* the letter's paragraphs come from the sheet as one block */
 .letter-body { display: grid; gap: var(--space-md); }
+
+/* ---------------------------------------------------------- flip card: the cloth on the front, the painting up close on the back */
+.flip { position: relative; }
+.flip-box { perspective: 1400px; overflow: visible; background: none; }
+.flip-inner { position: absolute; inset: 0; display: block; transform-style: preserve-3d; transition: transform 700ms var(--ease-in-out); }
+.flip-face { position: absolute; inset: 0; overflow: hidden; backface-visibility: hidden; -webkit-backface-visibility: hidden; background: var(--color-paper-2); }
+.flip-face img { width: 100%; height: 100%; object-fit: cover; }
+.card:hover .flip-face img { transform: none; }
+.flip-back { transform: rotateY(180deg); }
+.flip-back::after { content: ""; position: absolute; inset: 45% 0 0; background: linear-gradient(to bottom, transparent, var(--color-photo-scrim)); }
+.flip-info { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; display: grid; gap: var(--space-2xs); padding: var(--space-lg); color: var(--color-accent-ink); }
+.flip-info .lockup, .flip-info .lockup-script { color: var(--color-accent-ink); font-size: var(--text-title); }
+.flip-cta { margin-top: var(--space-xs); font-family: var(--font-display); text-decoration: underline; text-decoration-color: var(--color-gold); text-underline-offset: 0.25em; }
+.flip.is-flipped .flip-inner { transform: rotateY(180deg); }
+.flip-turn { position: absolute; top: var(--space-sm); right: var(--space-sm); z-index: 2; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: var(--radius-pill); background: var(--color-paper); color: var(--color-ink); cursor: pointer; transition: transform var(--dur-short) var(--ease-out); }
+.flip-turn:active { transform: scale(0.92); }
+.flip.is-flipped .flip-turn svg { transform: rotate(180deg); }
+.flip-turn svg { transition: transform 700ms var(--ease-in-out); }
+@media (hover: hover) and (pointer: fine) {
+  .flip .card:hover .flip-inner, .flip .card:focus-visible .flip-inner { transform: rotateY(180deg); }
+  .flip-turn { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flip-inner, .flip.is-flipped .flip-inner, .flip .card:hover .flip-inner { transform: none !important; }
+  .flip-back { transform: none; opacity: 0; }
+  .flip.is-flipped .flip-back, .flip .card:hover .flip-back { opacity: 1; }
+}
+
+/* ---------------------------------------------------------- tablecloths: one painting per row */
+.rows { display: grid; gap: var(--section-gap-s); }
+.row { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2xl); align-items: center; }
+.row-pics { position: relative; padding-bottom: 12%; }
+.row-main { display: block; width: 78%; aspect-ratio: 4 / 5; overflow: hidden; background: var(--color-paper-2); }
+.row-main img { width: 100%; height: 100%; object-fit: cover; transition: transform 700ms var(--ease-out); }
+@media (hover: hover) and (pointer: fine) { .row-main:hover img { transform: scale(1.03); } }
+.row-detail { position: absolute; right: 0; bottom: 0; width: 44%; aspect-ratio: 1; margin: 0; overflow: hidden; border: var(--space-xs) solid var(--color-paper); background: var(--color-paper-2); }
+.row-detail img { width: 100%; height: 100%; object-fit: cover; }
+.row-flip .row-main { margin-left: auto; }
+.row-flip .row-detail { right: auto; left: 0; }
+.row-text { display: grid; gap: var(--space-lg); justify-items: start; }
+.row-text h2 { font-size: clamp(2rem, 1.4rem + 2vw, 3rem); line-height: 1.15; }
+.row-desc { color: var(--color-muted); font-size: var(--text-lead); max-width: 46ch; }
+.row-sizes { margin: 0; width: 100%; }
+.rs-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "dt price" "seats avail"; column-gap: var(--space-lg); padding: var(--space-md) 0; border-top: var(--rule-hair) solid var(--color-rule); }
+.rs-row:last-child { border-bottom: var(--rule-hair) solid var(--color-rule); }
+.rs-row dt { grid-area: dt; font-family: var(--font-display); font-size: var(--text-xl); }
+.rs-seats { grid-area: seats; margin: 0; color: var(--color-muted); font-style: italic; }
+.rs-price { grid-area: price; margin: 0; font-family: var(--font-display); font-size: var(--text-xl); font-variant-numeric: tabular-nums; text-align: right; }
+.rs-avail { grid-area: avail; margin: 0; text-align: right; font-style: italic; color: var(--color-muted); }
+.is-low { color: var(--color-accent); }
+.is-out { color: var(--color-muted); text-decoration: line-through; text-decoration-thickness: 1px; }
+@media (min-width: 60rem) {
+  .row { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--space-3xl); }
+  .row-flip .row-pics { order: 2; }
+}
+
+/* ---------------------------------------------------------- her legacy: the painting itself, mounted */
+.veranda { background: var(--color-paper-2); }
+.veranda-in { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2xl); align-items: center; }
+.veranda-pic { margin: 0; justify-self: center; max-width: 640px; padding: var(--space-md); background: var(--color-paper); border: 1px solid var(--color-gold); }
+.veranda-pic img { width: 100%; }
+.veranda-text { display: grid; gap: var(--space-lg); justify-items: start; }
+.veranda h2 { font-size: var(--text-section); text-transform: uppercase; max-width: 14ch; }
+.veranda-text p { font-size: var(--text-lead); color: var(--color-ink-2); max-width: 40ch; }
+.link-quiet { color: var(--color-accent); font-family: var(--font-display); font-size: var(--text-lg); min-height: 44px; display: inline-flex; align-items: center; text-underline-offset: 0.25em; transition: color var(--dur-short) var(--ease-out); }
+.link-quiet:hover { color: var(--color-accent-2); }
+@media (min-width: 60rem) { .veranda-in { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--space-3xl); } }
+
+/* ---------------------------------------------------------- video: the shoot */
+.mosaic { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-xs); }
+.mosaic li { aspect-ratio: 4 / 5; overflow: hidden; background: var(--color-paper-2); }
+.mosaic img { width: 100%; height: 100%; object-fit: cover; }
+@media (min-width: 60rem) {
+  .mosaic { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .mosaic li:nth-child(1), .mosaic li:nth-child(6) { grid-column: span 2; grid-row: span 2; aspect-ratio: auto; }
+}
+
+/* ---------------------------------------------------------- limited edition: what is left */
+.batch-in { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2xl); align-items: start; }
+.batch-text { display: grid; gap: var(--space-lg); }
+.batch-text h1 { font-size: var(--text-section); text-transform: uppercase; }
+.batch-intro { font-size: var(--text-lead); color: var(--color-muted); }
+.batch-text > p { color: var(--color-muted); }
+.batch { width: 100%; border-collapse: collapse; }
+.batch th, .batch td { text-align: left; padding: var(--space-md) var(--space-sm) var(--space-md) 0; border-bottom: var(--rule-hair) solid var(--color-rule); font-weight: 400; }
+.batch thead th { font-family: var(--font-display); color: var(--color-ink-2); }
+.batch tbody th a { font-size: var(--text-title); color: var(--color-ink); text-decoration: none; }
+.batch tbody th a:hover { text-decoration: underline; text-underline-offset: 0.2em; }
+.batch td { font-style: italic; color: var(--color-ink-2); }
+.batch-pic { margin: 0; aspect-ratio: 4 / 5; overflow: hidden; }
+.batch-pic img { width: 100%; height: 100%; object-fit: cover; }
+@media (min-width: 60rem) { .batch-in { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--space-3xl); } .batch-pic { position: sticky; top: calc(var(--bar-h) + var(--space-xl)); } }
+
+/* ---------------------------------------------------------- delivery and care */
+.ordering-in { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2xl); align-items: start; }
+.ordering-pic { margin: 0; aspect-ratio: 4 / 5; overflow: hidden; }
+.ordering-pic img { width: 100%; height: 100%; object-fit: cover; }
+.ordering-text { display: grid; gap: var(--space-xl); }
+.ordering-text h1 { font-size: var(--text-section); text-transform: uppercase; }
+.ordering-text section { display: grid; gap: var(--space-sm); justify-items: start; border-top: var(--rule-hair) solid var(--color-rule); padding-top: var(--space-lg); }
+.ordering-text h2 { font-size: var(--text-xl); }
+.ordering-text p { color: var(--color-muted); font-size: var(--text-lead); }
+@media (min-width: 60rem) { .ordering-in { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: var(--space-3xl); } .ordering-pic { position: sticky; top: calc(var(--bar-h) + var(--space-xl)); } }
+
+/* ---------------------------------------------------------- open waiting lists */
+.waitlist-open { padding: 0; background: none; width: 100%; }
+.waitlist-label { font-size: var(--text-lead); color: var(--color-ink-2); }

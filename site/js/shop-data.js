@@ -193,6 +193,24 @@ window.SHOP_SEED = {
    "text": "The first batch is three paintings: Fruit & Flora in its Vintage and White palettes, and Apple Lily."
   },
   {
+   "key": "veranda_text",
+   "page": "Other pages",
+   "label": "Her legacy page, beside the painting",
+   "text": "This is the lily painting that has hung on a veranda in Harare for thirty years. It was painted when my mum was still Lindy Cripps, and it has kept its colour under the African sun ever since."
+  },
+  {
+   "key": "ordering_how",
+   "page": "Other pages",
+   "label": "Ordering page, how ordering works",
+   "text": "Choose your painting and size, add it to your bag, and pay on PayFast’s secure page by card or instant EFT. You’ll get an email with your order straight away, and another when it is on its way."
+  },
+  {
+   "key": "batch_intro",
+   "page": "Other pages",
+   "label": "Limited edition page, under the heading",
+   "text": "Each painting is printed in a small run. This is what is left of the first batch."
+  },
+  {
    "key": "thanks_text",
    "page": "Other pages",
    "label": "Thank-you page after paying",
@@ -264,6 +282,11 @@ window.SHOP_SEED = {
   },
   {
    "task": "Read the delivery and shipping wording and change anything that isn’t right",
+   "where": "Words",
+   "done": ""
+  },
+  {
+   "task": "Check the painting and the words beside it on the Her legacy page",
    "where": "Words",
    "done": ""
   }

@@ -393,7 +393,7 @@
       ${list.length ? `<div class="a-card">
         <button type="button" class="a-btn a-btn-quiet" data-copy>Copy the emails still waiting</button>
         <table class="a-table"><thead><tr><th scope="col">Email</th><th scope="col">Wants</th><th scope="col">Since</th><th scope="col">Emailed</th></tr></thead>
-        <tbody data-nodirty>${list.map((w) => `<tr><td>${esc(w.email)}</td><td>${esc(w.product)}, ${esc(w.size)}</td><td>${esc(w.created)}</td><td><input type="checkbox" aria-label="Emailed ${esc(w.email)}" data-wl="${w.row}"${w.notified ? " checked" : ""}></td></tr>`).join("")}</tbody></table>
+        <tbody data-nodirty>${list.map((w) => `<tr><td>${esc(w.email)}</td><td>${esc(w.product)}${w.size ? `, ${esc(w.size)}` : ""}</td><td>${esc(w.created)}</td><td><input type="checkbox" aria-label="Emailed ${esc(w.email)}" data-wl="${w.row}"${w.notified ? " checked" : ""}></td></tr>`).join("")}</tbody></table>
       </div>` : `<div class="a-card"><p>${PREVIEW ? "Sign-ups will appear here once the shop is connected." : "No one is waiting yet."}</p></div>`}`;
   }
   function wireWaitlist(panel) {

@@ -45,6 +45,14 @@
   const prices = (p) => Object.values(p.prices).filter((n) => n != null);
   const soldOut = (p) => Object.keys(p.prices).every((s) => p.prices[s] == null || p.stock[s] === 0);
   const sizeLabel = (s) => C.words[`size_${s}_label`] || s;
+  // What a size's stock means to a shopper.
+  function avail(p, s) {
+    const st = p.stock[s];
+    if (p.prices[s] == null) return ["Not available", "is-out"];
+    if (st === 0) return ["Sold out", "is-out"];
+    if (st != null && st <= C.settings.low_stock_at) return [`Only ${st} left`, "is-low"];
+    return ["Available", ""];
+  }
 
   function apply() {
     $$("[data-w]").forEach((el) => { const k = el.dataset.w; if (k in C.words) el.innerHTML = fmt(C.words[k]); });
@@ -53,12 +61,27 @@
       const p = product(li.dataset.card);
       if (!p) return;
       li.hidden = !p.visible;
-      $('[data-pf="lockup"]', li).innerHTML = lockup(p);
+      $$('[data-pf="lockup"]', li).forEach((el) => { el.innerHTML = lockup(p); });
       const ps = prices(p);
-      $('[data-pf="from"]', li).textContent = ps.length ? `From ${rand(Math.min(...ps))}` : "";
+      $$('[data-pf="from"]', li).forEach((el) => { el.textContent = ps.length ? `From ${rand(Math.min(...ps))}` : ""; });
       const flag = $('[data-pf="flag"]', li);
       flag.hidden = !soldOut(p);
       flag.textContent = "Sold out";
+    });
+    $$("[data-row]").forEach((row) => {
+      const p = product(row.dataset.row);
+      if (!p) return;
+      row.hidden = !p.visible;
+      $$('[data-pf="lockup"]', row).forEach((el) => { el.innerHTML = lockup(p); });
+      const d = $('[data-pf="description"]', row);
+      if (d) d.innerHTML = fmt(p.description);
+      $$("[data-price-for]", row).forEach((el) => { const n = p.prices[el.dataset.priceFor]; el.textContent = n == null ? "" : rand(n); });
+      $$("[data-avail-for]", row).forEach((el) => {
+        const [text, cls] = avail(p, el.dataset.availFor);
+        el.textContent = text;
+        el.className = el.className.replace(/\bis-(out|low)\b/g, "").trim();
+        if (cls) el.classList.add(cls);
+      });
     });
     $$("[data-size-from]").forEach((el) => {
       const ps = C.products.filter((p) => p.visible).map((p) => p.prices[el.dataset.sizeFrom]).filter((n) => n != null);
@@ -351,6 +374,29 @@
     const order = new URLSearchParams(location.search).get("order");
     if (order) { ref.textContent = `Your order number is ${order}.`; store.del("twd-bag"); }
   }
+
+  // ================================================================ flip cards: hover turns them on a mouse, the button on touch
+  $$(".flip-turn").forEach((b) => b.addEventListener("click", () => {
+    const li = b.closest(".flip");
+    const on = !li.classList.contains("is-flipped");
+    li.classList.toggle("is-flipped", on);
+    b.setAttribute("aria-pressed", String(on));
+  }));
+
+  // ================================================================ waiting lists for napkins and the next batch
+  $$("[data-waitlist-general]").forEach((f) => f.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const out = $("[data-waitlist-msg]", f);
+    const email = f.email.value.trim();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { out.textContent = "Please check your email address."; f.email.focus(); return; }
+    if (!API) { out.textContent = "The list opens once the shop is connected. Thank you for wanting to hear."; return; }
+    out.textContent = "Adding you…";
+    try {
+      const r = await post({ action: "waitlist", email, id: f.dataset.id, size: "" });
+      out.textContent = r.ok ? "You’re on the list. We’ll email you." : r.error;
+      if (r.ok) f.reset();
+    } catch { out.textContent = "That didn’t go through. Please try again."; }
+  }));
 
   // ================================================================ the one scroll moment
   const reveal = $$("[data-reveal]");

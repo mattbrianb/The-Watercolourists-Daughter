@@ -87,6 +87,11 @@ ok(r.ok && (await admin("load")).orders.find((o) => o.order_id === orderId).stat
 r = await post({ action: "waitlist", email: "wait@example.com", id: "fruit-flora-vintage", size: "large" });
 ok(r.ok && (await admin("load")).waitlist.some((w) => w.email === "wait@example.com"), "waiting-list sign-up lands in the sheet");
 
+r = await post({ action: "waitlist", email: "napkin@example.com", id: "napkins", size: "" });
+ok(r.ok && (await admin("load")).waitlist.some((w) => w.product === "Napkins"), "napkins waiting list works");
+r = await post({ action: "waitlist", email: "x@example.com", id: "not-a-thing", size: "" });
+ok(!r.ok, "an unknown waiting list is refused");
+
 // put the test stock back so the browser tests start clean
 await admin("saveProduct", { product: { ...vintage, stock: { small: "", large: "" } } });
 console.log(fails ? `\n${fails} failed` : "\nall passed");

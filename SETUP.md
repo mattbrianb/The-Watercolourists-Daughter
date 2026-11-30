@@ -80,7 +80,6 @@ Then set `PAYFAST_SANDBOX` to `no`, and do one real purchase of the cheapest ite
 - **Courier fee.** I set R150 as a starting point. Check against your actual courier (The Courier Guy, PUDO lockers, Aramex). Georgie can change it herself in the admin.
 - **Where order emails go.** Georgie fills this in under Delivery and settings (it's on her to-do list).
 - **Admin password.** Changing it means editing the `ADMIN_PASSWORD` script property.
-- **Kelly's photo credit.** The footer says "Photographs by Kelly". Check with Kelly how she'd like it.
 - **Privacy and returns pages.** Selling online in South Africa needs a returns/refunds policy and a privacy notice (POPIA). Once Georgie has the wording, I can add them as pages.
 
 ## For later (ask Claude)

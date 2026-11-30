@@ -54,6 +54,12 @@ Now it is with the greatest joy that I get to share everything I love with you.`
   ["Other pages", "video_note", "Our story page, note on the video", "The film is being edited and will play here."],
   ["Other pages", "napkins_text", "Napkins page", "Napkins to match each painting are on their way. Until then, the tablecloths are ready to order."],
   ["Other pages", "limited_text", "Limited edition page, second paragraph", "The first batch is three paintings: Fruit & Flora in its Vintage and White palettes, and Apple Lily."],
+  ["Other pages", "veranda_text", "Her legacy page, beside the painting",
+    "This is the lily painting that has hung on a veranda in Harare for thirty years. It was painted when my mum was still Lindy Cripps, and it has kept its colour under the African sun ever since."],
+  ["Other pages", "ordering_how", "Ordering page, how ordering works",
+    "Choose your painting and size, add it to your bag, and pay on PayFast’s secure page by card or instant EFT. You’ll get an email with your order straight away, and another when it is on its way."],
+  ["Other pages", "batch_intro", "Limited edition page, under the heading",
+    "Each painting is printed in a small run. This is what is left of the first batch."],
   ["Other pages", "thanks_text", "Thank-you page after paying", "Thank you for your order. Your payment is being confirmed, and an email with your order details is on its way."],
 ].map(([page, key, label, text]) => ({ key, page, label, text }));
 
@@ -84,11 +90,13 @@ const TODO = [
   { task: "Write the Limited edition page", where: "Words", done: "" },
   { task: "Check the courier fee and add the email address for new orders", where: "Settings", done: "" },
   { task: "Read the delivery and shipping wording and change anything that isn’t right", where: "Words", done: "" },
+  { task: "Check the painting and the words beside it on the Her legacy page", where: "Words", done: "" },
 ];
 
 // ================================================================ photos and page structure (Matt edits)
 const PHOTOS = {
   "fruit-flora-vintage": {
+    detail: "d-vintage",
     cover: "p14",
     photos: [
       ["p22", "The Vintage tablecloth up close: white anemones, oranges and berries on deep plum"],
@@ -99,6 +107,7 @@ const PHOTOS = {
     ],
   },
   "fruit-flora-white": {
+    detail: "d-white",
     cover: "p04",
     photos: [
       ["p05", "The White tablecloth up close: white anemones, plums and berries on a pale ground"],
@@ -109,6 +118,7 @@ const PHOTOS = {
     ],
   },
   "apple-lily": {
+    detail: "d-apple-lily",
     cover: "p09",
     photos: [
       ["p10", "The Apple Lily tablecloth up close: pink lilies and red apples on a fence"],
@@ -168,7 +178,7 @@ ${DRAFT ? '<meta name="robots" content="noindex, nofollow">\n' : ""}<title>${esc
 const NAV = [
   { href: "index.html", label: "Home page" },
   { label: "Your table", children: [{ href: "tablecloths.html", label: "Tablecloths" }, { href: "napkins.html", label: "Napkins" }] },
-  { label: "Our story", children: [{ href: "our-story.html", label: "Her legacy" }, { href: "our-story.html#video", label: "Video" }] },
+  { label: "Our story", children: [{ href: "our-story.html", label: "Her legacy" }, { href: "video.html", label: "Video" }] },
   { href: "limited-edition.html", label: "Limited edition" },
 ];
 
@@ -200,10 +210,10 @@ const footer = `<footer class="foot" id="site-footer">
     <a class="foot-mark" href="index.html">${rabbit()}<span>The Watercolourist’s Daughter</span></a>
     <nav class="foot-nav" aria-label="Footer">
       <div><p class="foot-h">Your table</p><a href="tablecloths.html">Tablecloths</a><a href="napkins.html">Napkins</a></div>
-      <div><p class="foot-h">Our story</p><a href="our-story.html">Her legacy</a><a href="our-story.html#video">Video</a></div>
-      <div><p class="foot-h">Ordering</p><a href="limited-edition.html">Limited edition</a><a href="index.html#delivery">Shipping and care</a></div>
+      <div><p class="foot-h">Our story</p><a href="our-story.html">Her legacy</a><a href="video.html">Video</a></div>
+      <div><p class="foot-h">Ordering</p><a href="limited-edition.html">Limited edition</a><a href="ordering.html">Delivery and care</a></div>
     </nav>
-    <p class="foot-small">© 2026 The Watercolourist’s Daughter. Paintings by Lindy Acton. Photographs by Kelly.</p>
+    <p class="foot-small">© 2026 The Watercolourist’s Daughter. Paintings by Lindy Acton.</p>
   </div>
 </footer>
 <aside class="bag" id="bag" aria-label="Your bag" data-bag hidden>
@@ -272,13 +282,22 @@ ${footer}
 const card = (p, sizes) => {
   const ph = PHOTOS[p.id];
   const alt = ph.photos.find((x) => x[0] === ph.cover)?.[1] ?? plain(p);
+  const close = ph.detail;
   return `
-      <li data-card="${p.id}">
+      <li class="flip" data-card="${p.id}">
         <a class="card" href="${p.id}.html">
-          <span class="card-img">${img(ph.cover, alt, { sizes })}${img(ph.photos[0][0], "", { sizes, cls: "card-alt" })}<span class="card-flag" data-pf="flag" hidden></span></span>
+          <span class="card-img flip-box">
+            <span class="flip-inner">
+              <span class="flip-face flip-front">${img(ph.cover, alt, { sizes })}<span class="card-flag" data-pf="flag" hidden></span></span>
+              <span class="flip-face flip-back" aria-hidden="true">${img(close, "", { sizes })}
+                <span class="flip-info"><span class="lockup" data-pf="lockup">${lockup(p)}</span><span data-pf="from">From ${rand(fromPrice(p))}</span><span class="flip-cta">See the tablecloth</span></span>
+              </span>
+            </span>
+          </span>
           <h3 class="lockup" data-pf="lockup">${lockup(p)}</h3>
           <span class="card-price" data-pf="from">From ${rand(fromPrice(p))}</span>
         </a>
+        <button type="button" class="flip-turn" aria-pressed="false" aria-label="Turn ${esc(plain(p))} over to see the painting up close"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"/><path d="M18 3v4h-4M6 21v-4h4"/></svg></button>
       </li>`;
 };
 const cardList = (list, sizes) => list.map((p) => card(p, sizes)).join("");
@@ -349,6 +368,9 @@ page("index.html", {
 `,
 });
 
+const sizeRows = (p) => ["small", "large"].map((s) => `
+            <div class="rs-row"><dt ${w(`size_${s}_label`)}</dt><dd class="rs-seats" ${w(`size_${s}_seats`)}</dd><dd class="rs-price" data-price-for="${s}">${rand(p[`price_${s}`])}</dd><dd class="rs-avail" data-avail-for="${s}"></dd></div>`).join("");
+
 page("tablecloths.html", {
   title: "Tablecloths · The Watercolourist’s Daughter",
   desc: "Fruit & Flora Vintage, Fruit & Flora White and Apple Lily: tablecloths printed from Lindy Acton’s paintings.",
@@ -359,8 +381,26 @@ page("tablecloths.html", {
       <h1 id="tc-h">Tablecloths</h1>
       <p ${w("tablecloths_intro")}</p>
     </div>
-    <ul class="cards">${cardList(PRODUCTS, CARD_SIZES)}
-    </ul>
+    <div class="rows">${PRODUCTS.map((p, i) => {
+      const ph = PHOTOS[p.id];
+      const styled = ph.photos.find((x) => x[0] === ph.cover);
+      const close = [ph.detail, `${plain(p)} up close: the painted detail printed on the cloth`];
+      return `
+      <article class="row${i % 2 ? " row-flip" : ""}" data-row="${p.id}" aria-labelledby="row-${p.id}">
+        <div class="row-pics">
+          <a class="row-main" href="${p.id}.html" tabindex="-1" aria-hidden="true">${img(styled[0], "", { sizes: "(min-width: 60rem) 34vw, 70vw" })}</a>
+          <figure class="row-detail">${img(close[0], close[1], { sizes: "(min-width: 60rem) 18vw, 40vw" })}</figure>
+        </div>
+        <div class="row-text">
+          <h2 id="row-${p.id}" class="lockup" data-pf="lockup">${lockup(p)}</h2>
+          <p class="row-desc" data-pf="description">${fmt(p.description)}</p>
+          <dl class="row-sizes">${sizeRows(p)}
+          </dl>
+          <a class="btn btn-solid" href="${p.id}.html">Choose your size</a>
+        </div>
+      </article>`;
+    }).join("")}
+    </div>
   </div>
 </section>`,
 });
@@ -450,14 +490,56 @@ page("our-story.html", {
   </div>
 </section>
 
-<section class="sec video" id="video" aria-labelledby="video-h">
-  <div class="container">
-    <h2 id="video-h" class="sec-title">Video</h2>
-    <!-- SLOT: Georgia's film. Swap the figure for <video controls poster="img/w/p13-1024.jpg" src="video/her-legacy.mp4"></video> once the file is ready. -->
-    <figure class="video-frame">${img("p13", "Fruit & Flora Vintage on a fence under tall pines", { sizes: "100vw" })}<p class="video-note" ${w("video_note")}</p></figure>
+<section class="sec veranda" aria-labelledby="ver-h">
+  <div class="container veranda-in">
+    <figure class="veranda-pic"><img src="img/painting-veranda.jpg" width="589" height="267" alt="Lindy Acton’s watercolour of white lilies and long leaves, with an orange butterfly among them" loading="lazy" decoding="async"></figure>
+    <div class="veranda-text">
+      <h2 id="ver-h">The painting on the veranda</h2>
+      <p ${w("veranda_text")}</p>
+      <a class="link-quiet" href="video.html">Watch the film</a>
+    </div>
   </div>
 </section>`,
 });
+
+const SHOOT = [
+  ["p02", "Fruit & Flora White hung along a fence rail beneath tall pines"],
+  ["p07", "Apple Lily hung along a fence in a sunny field"],
+  ["p19", "Fruit & Flora White on a garden table beside a stand of trees"],
+  ["p03", "Fruit & Flora White draped over a fence corner"],
+  ["p20", "Fruit & Flora White pooled around a table in the shade"],
+  ["p08", "Apple Lily over a fence rail, shadows on the grass"],
+];
+page("video.html", {
+  title: "Video · The Watercolourist’s Daughter",
+  desc: "A film about Lindy Acton’s paintings and the first collection of tablecloths.",
+  current: "video.html",
+  body: `
+<section class="sec sec-first" aria-labelledby="v-h">
+  <div class="container">
+    <h1 id="v-h" class="sec-title">Video</h1>
+    <!-- SLOT: Georgia's film. Swap the figure for <video controls playsinline poster="img/w/p13-1024.jpg" src="video/her-legacy.mp4"></video> once the file is ready. -->
+    <figure class="video-frame">${img("p13", "Fruit & Flora Vintage on a fence under tall pines", { sizes: "100vw", eager: true })}<p class="video-note" ${w("video_note")}</p></figure>
+  </div>
+</section>
+
+<section class="sec shoot" aria-labelledby="shoot-h">
+  <div class="container">
+    <h2 id="shoot-h" class="sec-title">From the shoot</h2>
+    <ul class="mosaic">${SHOOT.map(([id, alt]) => `<li>${img(id, alt, { sizes: "(min-width: 60rem) 30vw, 50vw" })}</li>`).join("")}</ul>
+  </div>
+</section>`,
+});
+
+const waitForm = (id, label) => `
+      <form class="waitlist waitlist-open" data-waitlist-general data-id="${id}" novalidate>
+        <label class="waitlist-label" for="wl-${id}">${label}</label>
+        <div class="waitlist-row">
+          <input id="wl-${id}" type="email" name="email" autocomplete="email" placeholder="Your email" required>
+          <button type="submit" class="btn btn-solid">Keep me posted</button>
+        </div>
+        <p class="buy-msg" data-waitlist-msg role="status"></p>
+      </form>`;
 
 page("napkins.html", {
   title: "Napkins · The Watercolourist’s Daughter",
@@ -467,8 +549,7 @@ page("napkins.html", {
   <div class="container simple-in">
     <div>
       <h1 id="n-h">Napkins</h1>
-      <p ${w("napkins_text")}</p>
-      <a class="btn btn-solid" href="tablecloths.html">See the tablecloths</a>
+      <p ${w("napkins_text")}</p>${waitForm("napkins", "Leave your email and we’ll tell you the day the napkins arrive.")}
     </div>
     <figure>${img("p24", "Fruit & Flora Vintage folded over a bentwood chair beside orange flowers", { sizes: "(min-width: 60rem) 40vw, 100vw" })}</figure>
   </div>
@@ -477,17 +558,42 @@ page("napkins.html", {
 
 page("limited-edition.html", {
   title: "Limited edition · The Watercolourist’s Daughter",
-  desc: "Every range is printed in small batches. When a batch sells out, a waiting list opens for the next.",
+  desc: "Every range is printed in small batches. See what is left of the first batch, or join the list for the next.",
   body: `
-<section class="sec sec-first simple" aria-labelledby="le-h">
-  <div class="container simple-in">
-    <div>
+<section class="sec sec-first" aria-labelledby="le-h">
+  <div class="container batch-in">
+    <div class="batch-text">
       <h1 id="le-h">Limited edition</h1>
+      <p class="batch-intro" ${w("batch_intro")}</p>
+      <table class="batch">
+        <caption class="visually-hidden">What is left of the first batch</caption>
+        <thead><tr><th scope="col">Painting</th><th scope="col" data-w="size_small_label">${fmt(W.size_small_label)}</th><th scope="col" data-w="size_large_label">${fmt(W.size_large_label)}</th></tr></thead>
+        <tbody>${PRODUCTS.map((p) => `
+          <tr data-row="${p.id}"><th scope="row"><a href="${p.id}.html" class="lockup" data-pf="lockup">${lockup(p)}</a></th><td data-avail-for="small">Available</td><td data-avail-for="large">Available</td></tr>`).join("")}
+        </tbody>
+      </table>
       <p ${w("details")}</p>
-      <p ${w("limited_text")}</p>
-      <a class="btn btn-solid" href="tablecloths.html">Shop the first batch</a>
+      <p ${w("limited_text")}</p>${waitForm("next-batch", "Join the list for the next batch.")}
     </div>
-    <figure>${img("p12", "Fruit & Flora Vintage hung along a fence beneath pine trees", { sizes: "(min-width: 60rem) 40vw, 100vw" })}</figure>
+    <figure class="batch-pic">${img("p12", "Fruit & Flora Vintage hung along a fence beneath pine trees", { sizes: "(min-width: 60rem) 40vw, 100vw" })}</figure>
+  </div>
+</section>`,
+});
+
+page("ordering.html", {
+  title: "Delivery and care · The Watercolourist’s Daughter",
+  desc: "How ordering works, delivery across South Africa, local pick-up and caring for your tablecloth.",
+  body: `
+<section class="sec sec-first" aria-labelledby="o-h">
+  <div class="container ordering-in">
+    <figure class="ordering-pic">${img("p16", "Fruit & Flora White on a garden table, its folds spilling onto the grass", { sizes: "(min-width: 60rem) 40vw, 100vw" })}</figure>
+    <div class="ordering-text">
+      <h1 id="o-h">Delivery and care</h1>
+      <section aria-labelledby="o1"><h2 id="o1">How ordering works</h2><p ${w("ordering_how")}</p></section>
+      <section aria-labelledby="o2"><h2 id="o2">Delivery</h2><p ${w("shipping")}</p></section>
+      <section aria-labelledby="o3"><h2 id="o3">Caring for your tablecloth</h2><p ${w("care")}</p></section>
+      <section aria-labelledby="o4"><h2 id="o4">Small batches</h2><p ${w("details")}</p><a class="link-quiet" href="limited-edition.html">See what is left of this batch</a></section>
+    </div>
   </div>
 </section>`,
 });
@@ -516,4 +622,4 @@ writeFileSync(new URL("js/shop-data.js", OUT), `// Generated by build.mjs: the s
 mkdirSync(GAS, { recursive: true });
 writeFileSync(new URL("Seed.gs", GAS), `// Generated by build.mjs: the starting rows setup() writes into an empty sheet.\nvar SEED = ${JSON.stringify(SEED, null, 1)};\n`);
 
-console.log("built", ["index", "tablecloths", ...PRODUCTS.map((p) => p.id), "our-story", "napkins", "limited-edition", "thank-you"].join(", "));
+console.log("built", ["index", "tablecloths", ...PRODUCTS.map((p) => p.id), "our-story", "video", "napkins", "limited-edition", "ordering", "thank-you"].join(", "));

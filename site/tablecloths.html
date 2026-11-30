@@ -27,7 +27,7 @@
   <div class="bar-in">
     <details class="menu" data-menu>
       <summary aria-label="Menu"><span class="burger" aria-hidden="true"><i></i><i></i><i></i></span><span class="menu-word">Menu</span></summary>
-      <nav class="menu-panel" aria-label="Site"><ul class="menu-list"><li><a class="menu-top" href="index.html">Home page</a></li><li><span class="menu-top">Your table</span><ul><li><a href="tablecloths.html" aria-current="page">Tablecloths</a></li><li><a href="napkins.html">Napkins</a></li></ul></li><li><span class="menu-top">Our story</span><ul><li><a href="our-story.html">Her legacy</a></li><li><a href="our-story.html#video">Video</a></li></ul></li><li><a class="menu-top" href="limited-edition.html">Limited edition</a></li></ul></nav>
+      <nav class="menu-panel" aria-label="Site"><ul class="menu-list"><li><a class="menu-top" href="index.html">Home page</a></li><li><span class="menu-top">Your table</span><ul><li><a href="tablecloths.html" aria-current="page">Tablecloths</a></li><li><a href="napkins.html">Napkins</a></li></ul></li><li><span class="menu-top">Our story</span><ul><li><a href="our-story.html">Her legacy</a></li><li><a href="video.html">Video</a></li></ul></li><li><a class="menu-top" href="limited-edition.html">Limited edition</a></li></ul></nav>
     </details>
     <nav class="bar-links" aria-label="Main"><a href="tablecloths.html" aria-current="page">Tablecloths</a><a href="our-story.html">Our story</a><a href="limited-edition.html">Limited edition</a></nav>
     <a class="bar-mark" href="index.html" aria-label="The Watercolourist’s Daughter, home"><img src="img/rabbit.png" width="240" height="180" alt=""></a>
@@ -42,29 +42,53 @@
       <h1 id="tc-h">Tablecloths</h1>
       <p data-w="tablecloths_intro">Printed from Lindy Acton’s original paintings, in small batches. Each comes in two sizes.</p>
     </div>
-    <ul class="cards">
-      <li data-card="fruit-flora-vintage">
-        <a class="card" href="fruit-flora-vintage.html">
-          <span class="card-img"><img src="img/w/p14-1024.jpg" srcset="img/w/p14-560.jpg 560w, img/w/p14-1024.jpg 1024w" sizes="(min-width: 60rem) 30vw, (min-width: 40rem) 45vw, 90vw" width="1024" height="1536" alt="The Vintage tablecloth draped over a wooden fence in a sunny field" loading="lazy" decoding="async"><img src="img/w/p22-1024.jpg" srcset="img/w/p22-560.jpg 560w, img/w/p22-1024.jpg 1024w" sizes="(min-width: 60rem) 30vw, (min-width: 40rem) 45vw, 90vw" width="1024" height="1536" alt="" class="card-alt" loading="lazy" decoding="async"><span class="card-flag" data-pf="flag" hidden></span></span>
-          <h3 class="lockup" data-pf="lockup">Fruit &amp; Flora <span class="lockup-script">Vintage</span></h3>
-          <span class="card-price" data-pf="from">From R1 899</span>
-        </a>
-      </li>
-      <li data-card="fruit-flora-white">
-        <a class="card" href="fruit-flora-white.html">
-          <span class="card-img"><img src="img/w/p04-1024.jpg" srcset="img/w/p04-560.jpg 560w, img/w/p04-1024.jpg 1024w" sizes="(min-width: 60rem) 30vw, (min-width: 40rem) 45vw, 90vw" width="1024" height="1536" alt="The White tablecloth draped over a wooden fence under a blue sky" loading="lazy" decoding="async"><img src="img/w/p05-1024.jpg" srcset="img/w/p05-560.jpg 560w, img/w/p05-1024.jpg 1024w" sizes="(min-width: 60rem) 30vw, (min-width: 40rem) 45vw, 90vw" width="1024" height="1536" alt="" class="card-alt" loading="lazy" decoding="async"><span class="card-flag" data-pf="flag" hidden></span></span>
-          <h3 class="lockup" data-pf="lockup">Fruit &amp; Flora <span class="lockup-script">White</span></h3>
-          <span class="card-price" data-pf="from">From R1 899</span>
-        </a>
-      </li>
-      <li data-card="apple-lily">
-        <a class="card" href="apple-lily.html">
-          <span class="card-img"><img src="img/w/p09-1024.jpg" srcset="img/w/p09-560.jpg 560w, img/w/p09-1024.jpg 1024w" sizes="(min-width: 60rem) 30vw, (min-width: 40rem) 45vw, 90vw" width="1024" height="1536" alt="The Apple Lily tablecloth hanging on a fence in a green field" loading="lazy" decoding="async"><img src="img/w/p10-1024.jpg" srcset="img/w/p10-560.jpg 560w, img/w/p10-1024.jpg 1024w" sizes="(min-width: 60rem) 30vw, (min-width: 40rem) 45vw, 90vw" width="1024" height="1536" alt="" class="card-alt" loading="lazy" decoding="async"><span class="card-flag" data-pf="flag" hidden></span></span>
-          <h3 class="lockup" data-pf="lockup">Apple Lily</h3>
-          <span class="card-price" data-pf="from">From R1 899</span>
-        </a>
-      </li>
-    </ul>
+    <div class="rows">
+      <article class="row" data-row="fruit-flora-vintage" aria-labelledby="row-fruit-flora-vintage">
+        <div class="row-pics">
+          <a class="row-main" href="fruit-flora-vintage.html" tabindex="-1" aria-hidden="true"><img src="img/w/p14-1024.jpg" srcset="img/w/p14-560.jpg 560w, img/w/p14-1024.jpg 1024w" sizes="(min-width: 60rem) 34vw, 70vw" width="1024" height="1536" alt="" loading="lazy" decoding="async"></a>
+          <figure class="row-detail"><img src="img/w/d-vintage-1024.jpg" srcset="img/w/d-vintage-560.jpg 560w, img/w/d-vintage-1024.jpg 1024w" sizes="(min-width: 60rem) 18vw, 40vw" width="1024" height="1536" alt="Fruit &amp; Flora Vintage up close: the painted detail printed on the cloth" loading="lazy" decoding="async"></figure>
+        </div>
+        <div class="row-text">
+          <h2 id="row-fruit-flora-vintage" class="lockup" data-pf="lockup">Fruit &amp; Flora <span class="lockup-script">Vintage</span></h2>
+          <p class="row-desc" data-pf="description">This artwork is a wonderfully rich, abundant celebration of nature, bringing together an extravagant arrangement of fruit, flowers, foliage and berries in a tapestry of colour and intricate detail.<br>The <em>Vintage</em> palette is particularly captivating: its rich burgundy and plum set the mood.</p>
+          <dl class="row-sizes">
+            <div class="rs-row"><dt data-w="size_small_label">1.44m × 2.5m</dt><dd class="rs-seats" data-w="size_small_seats">4 to 6 seater</dd><dd class="rs-price" data-price-for="small">R1 899</dd><dd class="rs-avail" data-avail-for="small"></dd></div>
+            <div class="rs-row"><dt data-w="size_large_label">1.44m × 3m</dt><dd class="rs-seats" data-w="size_large_seats">8 to 10 seater</dd><dd class="rs-price" data-price-for="large">R2 200</dd><dd class="rs-avail" data-avail-for="large"></dd></div>
+          </dl>
+          <a class="btn btn-solid" href="fruit-flora-vintage.html">Choose your size</a>
+        </div>
+      </article>
+      <article class="row row-flip" data-row="fruit-flora-white" aria-labelledby="row-fruit-flora-white">
+        <div class="row-pics">
+          <a class="row-main" href="fruit-flora-white.html" tabindex="-1" aria-hidden="true"><img src="img/w/p04-1024.jpg" srcset="img/w/p04-560.jpg 560w, img/w/p04-1024.jpg 1024w" sizes="(min-width: 60rem) 34vw, 70vw" width="1024" height="1536" alt="" loading="lazy" decoding="async"></a>
+          <figure class="row-detail"><img src="img/w/d-white-1024.jpg" srcset="img/w/d-white-560.jpg 560w, img/w/d-white-1024.jpg 1024w" sizes="(min-width: 60rem) 18vw, 40vw" width="1024" height="1536" alt="Fruit &amp; Flora White up close: the painted detail printed on the cloth" loading="lazy" decoding="async"></figure>
+        </div>
+        <div class="row-text">
+          <h2 id="row-fruit-flora-white" class="lockup" data-pf="lockup">Fruit &amp; Flora <span class="lockup-script">White</span></h2>
+          <p class="row-desc" data-pf="description">The same abundant arrangement of fruit, flowers, foliage and berries, set on a pale ground.<br>The <em>White</em> palette is light and fresh, made for long lunches outside.</p>
+          <dl class="row-sizes">
+            <div class="rs-row"><dt data-w="size_small_label">1.44m × 2.5m</dt><dd class="rs-seats" data-w="size_small_seats">4 to 6 seater</dd><dd class="rs-price" data-price-for="small">R1 899</dd><dd class="rs-avail" data-avail-for="small"></dd></div>
+            <div class="rs-row"><dt data-w="size_large_label">1.44m × 3m</dt><dd class="rs-seats" data-w="size_large_seats">8 to 10 seater</dd><dd class="rs-price" data-price-for="large">R2 200</dd><dd class="rs-avail" data-avail-for="large"></dd></div>
+          </dl>
+          <a class="btn btn-solid" href="fruit-flora-white.html">Choose your size</a>
+        </div>
+      </article>
+      <article class="row" data-row="apple-lily" aria-labelledby="row-apple-lily">
+        <div class="row-pics">
+          <a class="row-main" href="apple-lily.html" tabindex="-1" aria-hidden="true"><img src="img/w/p09-1024.jpg" srcset="img/w/p09-560.jpg 560w, img/w/p09-1024.jpg 1024w" sizes="(min-width: 60rem) 34vw, 70vw" width="1024" height="1536" alt="" loading="lazy" decoding="async"></a>
+          <figure class="row-detail"><img src="img/w/d-apple-lily-1024.jpg" srcset="img/w/d-apple-lily-560.jpg 560w, img/w/d-apple-lily-1024.jpg 1024w" sizes="(min-width: 60rem) 18vw, 40vw" width="1024" height="1536" alt="Apple Lily up close: the painted detail printed on the cloth" loading="lazy" decoding="async"></figure>
+        </div>
+        <div class="row-text">
+          <h2 id="row-apple-lily" class="lockup" data-pf="lockup">Apple Lily</h2>
+          <p class="row-desc" data-pf="description">Pink lilies and ripe red apples painted large, with the loose, bright colour of her early watercolours.</p>
+          <dl class="row-sizes">
+            <div class="rs-row"><dt data-w="size_small_label">1.44m × 2.5m</dt><dd class="rs-seats" data-w="size_small_seats">4 to 6 seater</dd><dd class="rs-price" data-price-for="small">R1 899</dd><dd class="rs-avail" data-avail-for="small"></dd></div>
+            <div class="rs-row"><dt data-w="size_large_label">1.44m × 3m</dt><dd class="rs-seats" data-w="size_large_seats">8 to 10 seater</dd><dd class="rs-price" data-price-for="large">R2 200</dd><dd class="rs-avail" data-avail-for="large"></dd></div>
+          </dl>
+          <a class="btn btn-solid" href="apple-lily.html">Choose your size</a>
+        </div>
+      </article>
+    </div>
   </div>
 </section>
 </main>
@@ -73,10 +97,10 @@
     <a class="foot-mark" href="index.html"><img src="img/rabbit.png" width="240" height="180" alt=""><span>The Watercolourist’s Daughter</span></a>
     <nav class="foot-nav" aria-label="Footer">
       <div><p class="foot-h">Your table</p><a href="tablecloths.html">Tablecloths</a><a href="napkins.html">Napkins</a></div>
-      <div><p class="foot-h">Our story</p><a href="our-story.html">Her legacy</a><a href="our-story.html#video">Video</a></div>
-      <div><p class="foot-h">Ordering</p><a href="limited-edition.html">Limited edition</a><a href="index.html#delivery">Shipping and care</a></div>
+      <div><p class="foot-h">Our story</p><a href="our-story.html">Her legacy</a><a href="video.html">Video</a></div>
+      <div><p class="foot-h">Ordering</p><a href="limited-edition.html">Limited edition</a><a href="ordering.html">Delivery and care</a></div>
     </nav>
-    <p class="foot-small">© 2026 The Watercolourist’s Daughter. Paintings by Lindy Acton. Photographs by Kelly.</p>
+    <p class="foot-small">© 2026 The Watercolourist’s Daughter. Paintings by Lindy Acton.</p>
   </div>
 </footer>
 <aside class="bag" id="bag" aria-label="Your bag" data-bag hidden>

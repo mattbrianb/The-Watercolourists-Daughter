@@ -265,9 +265,14 @@ function notify_(order) {
 function waitlist_(b) {
   var email = clean_(b.email, 120);
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { ok: false, error: 'Please check your email address.' };
-  var p = table_('Products').filter(function (r) { return r.id === b.id; })[0];
-  if (!p) return { ok: false, error: 'That product could not be found.' };
-  append_('Waiting list', { created: now_(), email: email, product: itemName_(productOut_(p)), size: sizeLabel_(String(b.size)), notified: '' });
+  var open = { 'napkins': 'Napkins', 'next-batch': 'The next batch' };
+  var name = open[b.id];
+  if (!name) {
+    var p = table_('Products').filter(function (r) { return r.id === b.id; })[0];
+    if (!p) return { ok: false, error: 'That product could not be found.' };
+    name = itemName_(productOut_(p));
+  }
+  append_('Waiting list', { created: now_(), email: email, product: name, size: b.size ? sizeLabel_(String(b.size)) : '', notified: '' });
   return { ok: true };
 }
 
