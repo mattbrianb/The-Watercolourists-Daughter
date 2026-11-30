@@ -1,141 +1,92 @@
-/* Hallmark · shape: pinned scroll scene (Set the table) · genre: editorial · theme: custom (inherits the shop's tokens) · job: buy · idea: "lay each of her paintings on the table in turn" · vibe: "candlelit dining room, cloth pulled across"
- * paper: oklch(17% 0.035 15) · accent: oklch(29% 0.095 12) · display: Forum · body: Cormorant Garamond · hero: a dining table seen from above, the cloth changing as you scroll · nav: the shop's wine bar · footer: the shop's footer · imagery: close-ups of the printed paintings · signature: the cloth pulled across the table, one painting per course
+/* Hallmark · shape: one long table down the page (Set the table) · genre: editorial · theme: custom (inherits the shop's tokens) · job: buy · idea: "her paintings unrolled one after another down a long table" · vibe: "candlelit dining room, cloth unrolled as you go"
+ * paper: oklch(17% 0.035 15) · accent: oklch(29% 0.095 12) · display: Forum · body: Cormorant Garamond · hero: the head of a long bare table, the first cloth rolling down it · nav: the shop's wine bar · footer: the shop's footer · imagery: the printed paintings and top-down photographs from the shoot · signature: each cloth unrolling down the table over the last, plates flipping as the hem passes
  * axes: dark/roman-serif/chromatic-wine · posture: immersive (asked for by Matt) · contrast: pass · fold: pass · v2.0.0 */
-/* Hallmark · pre-emit critique: P2 H2 E2 S2 R1 V2 · weakest: R, a scroll scene is a reflex Hallmark warns against; here it is the brief, kept to transform, opacity and clip-path, and still under reduced motion */
-/* waive 80: the place settings are built in CSS as a set table seen from above, the one scene Matt asked for; every pattern on it is the real painting */
-/* waive 27-scroll: the table follows the scroll by design; under reduced motion the cloths swap without movement */
+/* Hallmark · pre-emit critique: P2 H2 E2 S2 R1 V2 · weakest: R, a scroll-driven scene is a reflex Hallmark warns against; here it is the brief, kept to transform, opacity and clip-path, and still under reduced motion */
+/* waive 80: the place settings are built in CSS as a table seen from above, the scene Matt asked for; every pattern and platter on it is the real painting or a real photograph */
+/* waive 27-scroll: the cloths follow the scroll by design; under reduced motion they change without movement */
 
 .is-table { background: var(--color-room); }
-.tt { position: relative; }
+.lt { position: relative; background: radial-gradient(ellipse at 50% 0%, var(--color-accent) 0%, var(--color-room) 60%); }
 
 /* without script: a plain list of the paintings */
-.tt-sticky, .tt-steps { display: none; }
+.lt-light, .lt-grid { display: none; }
 .tt-static { padding-block: var(--space-3xl) var(--section-gap-s); background: var(--color-paper); }
 .tt-static-intro { font-size: var(--text-lead); color: var(--color-muted); margin-bottom: var(--space-xl); }
 .js .tt-static { display: none; }
-.js .tt-sticky { display: block; }
-.js .tt-steps { display: block; }
+.js .lt-grid { display: grid; }
+.js .lt-light { display: block; }
 
-/* ---------------------------------------------------------- the room */
-.tt-sticky { position: sticky; top: var(--bar-h); height: calc(100svh - var(--bar-h)); overflow: hidden; background: var(--color-room); }
-.tt-room { position: absolute; inset: 0; display: grid; place-items: center; background: radial-gradient(ellipse at 50% 45%, var(--color-accent) 0%, var(--color-room) 70%); }
-.tt-light { position: absolute; inset: 0; z-index: 3; pointer-events: none; opacity: 0; transition: opacity 900ms var(--ease-in-out); }
-.tt-l-night { background: radial-gradient(ellipse at 50% 50%, transparent 30%, var(--color-night) 85%); }
-.tt-l-day { background: linear-gradient(125deg, var(--color-day) 0%, transparent 55%); mix-blend-mode: soft-light; }
-.tt-l-dusk { background: radial-gradient(ellipse at 70% 20%, var(--color-dusk), transparent 70%); mix-blend-mode: multiply; }
-[data-mood="night"] .tt-l-night, [data-mood="day"] .tt-l-day, [data-mood="dusk"] .tt-l-dusk { opacity: 1; }
-[data-mood="day"] .tt-room { background: radial-gradient(ellipse at 40% 35%, var(--color-accent-2) 0%, var(--color-room) 80%); }
+/* the light in the room, held on screen behind the table */
+.lt-light { position: sticky; top: var(--bar-h); height: calc(100svh - var(--bar-h)); margin-bottom: calc((100svh - var(--bar-h)) * -1); z-index: 0; pointer-events: none; }
+.lt-light i { position: absolute; inset: 0; opacity: 0; transition: opacity 1200ms var(--ease-in-out); }
+.lt-l-night { background: radial-gradient(ellipse at 50% 50%, transparent 25%, var(--color-night) 90%); }
+.lt-l-day { background: linear-gradient(115deg, var(--color-day) 0%, transparent 60%); }
+.lt-l-dusk { background: radial-gradient(ellipse at 80% 10%, var(--color-dusk), transparent 70%); }
+[data-mood="night"] .lt-l-night, [data-mood="day"] .lt-l-day, [data-mood="dusk"] .lt-l-dusk { opacity: 1; }
 
-.tt-stage { perspective: 1800px; perspective-origin: 50% 20%; width: 100%; display: grid; place-items: center; }
-.tt-table {
-  --tilt: 0deg; --zoom: 0.86; --turn: 0deg;
-  position: relative; width: min(1080px, 84%, calc((100svh - var(--bar-h)) * 1.45)); aspect-ratio: 16 / 9;
-  container-type: inline-size;
-  transform: rotateX(var(--tilt)) rotateZ(var(--turn)) scale(var(--zoom));
-  transform-origin: 50% 60%; margin-top: -6svh; will-change: transform;
-}
-.tt-wood {
-  position: absolute; inset: 0; border-radius: 2.4cqw;
-  background:
-    repeating-linear-gradient(90deg, var(--color-wood) 0 7cqw, var(--color-wood-2) 7cqw 7.15cqw, var(--color-wood-3) 7.15cqw 14cqw, var(--color-wood-2) 14cqw 14.15cqw);
-  box-shadow: 0 3cqw 6cqw var(--color-shadow), inset 0 0 0 0.4cqw var(--color-wood-2);
-}
+/* ---------------------------------------------------------- the grid: cards, the table, the courses */
+.lt-grid { position: relative; z-index: 1; max-width: var(--container); margin-inline: auto; padding: var(--space-2xl) var(--gutter) var(--space-3xl); grid-template-columns: minmax(0, 1fr) min(560px, 40%) minmax(0, 1fr); column-gap: var(--space-2xl); align-items: start; }
+.lt-cards { position: relative; grid-column: 1; grid-row: 1; }
+.lt-table { position: relative; grid-column: 2; grid-row: 1; container-type: inline-size; }
+.lt-side { grid-column: 3; grid-row: 1; align-self: stretch; }
+.lt-intro { position: absolute; top: 0; left: 0; right: 0; display: grid; gap: var(--space-md); color: var(--color-accent-ink); }
+.lt-intro h1 { color: var(--color-accent-ink); font-size: clamp(2.5rem, 1.6rem + 3vw, 4.5rem); text-transform: uppercase; line-height: 1; }
+.lt-intro p { font-size: var(--text-lead); color: var(--color-on-accent-2); max-width: 26ch; }
 
-/* ---------------------------------------------------------- the cloths, pulled across one after another */
-.tt-cloths { position: absolute; inset: -4% -3%; }
-.tt-cloth {
-  position: absolute; inset: 0; border-radius: 1.6cqw; background-size: 56cqw auto; background-repeat: repeat; background-position: 0 0;
-  box-shadow: 0 1.4cqw 3cqw var(--color-shadow);
-  opacity: 0; transform-origin: 0% 50%; will-change: transform, opacity;
-}
-.tt-cloth::after {
-  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
-  background:
-    linear-gradient(90deg, transparent 0 18%, var(--color-shadow) 18.2%, transparent 19% 49%, var(--color-shadow) 49.2%, transparent 50% 80%, var(--color-shadow) 80.2%, transparent 81%),
-    linear-gradient(0deg, transparent 0 49%, var(--color-shadow) 49.3%, transparent 50.5%);
-  opacity: 0.18;
-}
+/* ---------------------------------------------------------- the table and its cloths */
+.lt-wood { position: absolute; inset: 0; border-radius: 3cqw;
+  background: repeating-linear-gradient(0deg, var(--color-wood) 0 18cqw, var(--color-wood-2) 18cqw 18.4cqw, var(--color-wood-3) 18.4cqw 36cqw, var(--color-wood-2) 36cqw 36.4cqw);
+  box-shadow: 0 4cqw 9cqw var(--color-shadow), inset 0 0 0 0.6cqw var(--color-wood-2); }
+.lt-cloths { position: absolute; inset: 0 -4%; }
+.lt-cloth { position: absolute; inset: 0; border-radius: 2cqw; background-size: 70cqw auto; background-repeat: repeat; box-shadow: 0 2cqw 5cqw var(--color-shadow); clip-path: inset(0 0 100% 0); will-change: clip-path; }
+.lt-cloth::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(90deg, var(--color-shadow) 0, transparent 6%, transparent 49.5%, var(--color-shadow) 50%, transparent 50.6%, transparent 94%, var(--color-shadow) 100%); opacity: 0.35; }
+/* the rolled bolt of cloth riding the hem */
+.lt-bolt { position: absolute; left: -2%; right: -2%; top: 0; height: 7cqw; margin-top: -3.5cqw; border-radius: 3.5cqw; opacity: 0; pointer-events: none;
+  background-size: 70cqw auto; transition: opacity 200ms var(--ease-out); will-change: transform, opacity;
+  box-shadow: inset 0 1.8cqw 1.6cqw color-mix(in oklab, var(--color-porcelain) 35%, transparent), inset 0 -2.2cqw 2cqw var(--color-shadow), 0 2.6cqw 3.2cqw var(--color-shadow); }
 
-/* ---------------------------------------------------------- place settings */
-.tt-cloths { z-index: 1; }
-.tt-places { position: absolute; inset: 0; z-index: 2; }
-.tt-place { --P: 12.5cqw; position: absolute; left: var(--x); top: var(--y); width: var(--P); aspect-ratio: 1; transform: translate(-50%, -50%) rotate(var(--r)); }
-.tt-place:nth-child(1) { --x: 22%; --y: 20%; --r: 180deg; }
-.tt-place:nth-child(2) { --x: 50%; --y: 20%; --r: 180deg; }
-.tt-place:nth-child(3) { --x: 78%; --y: 20%; --r: 180deg; }
-.tt-place:nth-child(4) { --x: 22%; --y: 80%; --r: 0deg; }
-.tt-place:nth-child(5) { --x: 50%; --y: 80%; --r: 0deg; }
-.tt-place:nth-child(6) { --x: 78%; --y: 80%; --r: 0deg; }
-.tt-plate {
-  position: absolute; inset: 0; border-radius: 50%; will-change: transform;
-  background: radial-gradient(circle at 38% 32%, var(--color-porcelain) 0 55%, var(--color-porcelain-2) 100%);
-  box-shadow: 0 0.6cqw 1.2cqw var(--color-shadow);
-}
-.tt-plate::before { content: ""; position: absolute; inset: 7%; border-radius: 50%; border: 0.22cqw solid var(--color-gold); }
-/* the plate's centre is a coin with two faces: the painting before and the painting after; the scroll turns it */
+/* ---------------------------------------------------------- place settings down both sides */
+.lt-things { position: absolute; inset: 0; z-index: 50; }
+.lt-place { --P: 25cqw; position: absolute; width: var(--P); aspect-ratio: 1; transform: translate(-50%, -50%) rotate(var(--r)); }
+.lt-left { left: 19%; --r: 90deg; }
+.lt-right { left: 81%; --r: -90deg; }
+.tt-plate { position: absolute; inset: 0; border-radius: 50%; will-change: transform;
+  background: radial-gradient(circle at 38% 32%, var(--color-porcelain) 0 55%, var(--color-porcelain-2) 100%); box-shadow: 0 1cqw 2cqw var(--color-shadow); }
+.tt-plate::before { content: ""; position: absolute; inset: 7%; border-radius: 50%; border: 0.45cqw solid var(--color-gold); }
 .tt-spin { position: absolute; inset: 19%; transform-style: preserve-3d; will-change: transform; }
-.tt-art {
-  position: absolute; inset: 0; border-radius: 50%; background-size: 260%; background-position: center;
-  backface-visibility: hidden; -webkit-backface-visibility: hidden;
-  box-shadow: inset 0 0 0 0.15cqw var(--color-gold), inset 0 0.4cqw 0.8cqw var(--color-shadow);
-}
-.tt-art.is-blank { background: none; box-shadow: inset 0 0 0 0.15cqw color-mix(in oklab, var(--color-gold) 50%, transparent); }
+.tt-art { position: absolute; inset: 0; border-radius: 50%; background-size: 260%; background-position: center; backface-visibility: hidden; -webkit-backface-visibility: hidden;
+  box-shadow: inset 0 0 0 0.3cqw var(--color-gold), inset 0 0.8cqw 1.6cqw var(--color-shadow); }
+.tt-art.is-blank { background: none; box-shadow: inset 0 0 0 0.3cqw color-mix(in oklab, var(--color-gold) 50%, transparent); }
 .tt-art-b { transform: rotateY(180deg); }
-.tt-knife, .tt-fork { position: absolute; top: 8%; height: 84%; width: 0.85cqw; border-radius: 0.5cqw; background: linear-gradient(90deg, var(--color-silver-2), var(--color-silver) 45%, var(--color-silver-2)); box-shadow: 0 0.3cqw 0.5cqw var(--color-shadow); }
+.tt-knife, .tt-fork { position: absolute; top: 8%; height: 84%; width: 1.7cqw; border-radius: 1cqw; background: linear-gradient(90deg, var(--color-silver-2), var(--color-silver) 45%, var(--color-silver-2)); box-shadow: 0 0.6cqw 1cqw var(--color-shadow); }
 .tt-knife { left: 113%; }
-.tt-fork { left: -20%; }
-.tt-fork::before { content: ""; position: absolute; left: -0.4cqw; right: -0.4cqw; top: -2%; height: 24%; border-radius: 0.3cqw 0.3cqw 0 0; background: repeating-linear-gradient(90deg, var(--color-silver) 0 0.3cqw, transparent 0.3cqw 0.55cqw); }
-.tt-glass {
-  position: absolute; left: 112%; top: -30%; width: 32%; aspect-ratio: 1; border-radius: 50%;
+.tt-fork { left: -22%; }
+.tt-fork::before { content: ""; position: absolute; left: -0.8cqw; right: -0.8cqw; top: -2%; height: 24%; border-radius: 0.6cqw 0.6cqw 0 0; background: repeating-linear-gradient(90deg, var(--color-silver) 0 0.6cqw, transparent 0.6cqw 1.1cqw); }
+.tt-glass { position: absolute; left: 112%; top: -32%; width: 32%; aspect-ratio: 1; border-radius: 50%;
   background: radial-gradient(circle at 35% 30%, var(--color-porcelain) 0 8%, color-mix(in oklab, var(--tint, var(--color-gold)) 45%, transparent) 30%, color-mix(in oklab, var(--tint, var(--color-gold)) 20%, transparent) 70%);
-  box-shadow: inset 0 0 0 0.18cqw color-mix(in oklab, var(--color-porcelain) 70%, transparent), 0 0.4cqw 0.8cqw var(--color-shadow);
-  transition: background 900ms var(--ease-in-out);
-}
-.tt-napkin {
-  position: absolute; left: -58%; top: 12%; width: 26%; height: 76%; border-radius: 0.3cqw;
-  background-size: 400%; background-position: 30% 40%; background-color: var(--color-porcelain);
-  box-shadow: 0 0.4cqw 0.8cqw var(--color-shadow);
-  transform-origin: 50% 50%; will-change: transform;
-}
+  box-shadow: inset 0 0 0 0.35cqw color-mix(in oklab, var(--color-porcelain) 70%, transparent), 0 0.8cqw 1.6cqw var(--color-shadow); }
+.tt-napkin { position: absolute; left: -62%; top: 12%; width: 28%; height: 76%; border-radius: 0.6cqw; background-size: 400%; background-position: 30% 40%; background-color: var(--color-porcelain); box-shadow: 0 0.8cqw 1.6cqw var(--color-shadow); transform-origin: 50% 50%; will-change: transform; }
 .tt-napkin::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(100deg, transparent 40%, var(--color-shadow) 50%, transparent 60%); opacity: 0.35; }
 
-/* ---------------------------------------------------------- the centre of the table */
-.tt-centre { z-index: 2; position: absolute; left: 50%; top: 50%; display: flex; align-items: center; gap: 4cqw; transform: translate(-50%, -50%); }
-.tt-candle { position: relative; width: 3.6cqw; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, var(--color-porcelain) 0 32%, var(--color-gold) 34% 100%); box-shadow: 0 0.5cqw 1cqw var(--color-shadow); }
-.tt-candle i { position: absolute; left: 50%; top: 50%; width: 9cqw; aspect-ratio: 1; border-radius: 50%; transform: translate(-50%, -50%); background: radial-gradient(circle, var(--color-flame) 0 6%, color-mix(in oklab, var(--color-flame-2) 45%, transparent) 14%, transparent 62%); transition: opacity 900ms var(--ease-in-out); mix-blend-mode: screen; }
-/* the scene only exists with script, so the unlit and empty states are scoped to it */
+/* down the middle: candles and platters from the shoot */
+.lt-mid { position: absolute; left: 50%; transform: translate(-50%, -50%); }
+.lt-candles { display: grid; gap: 6cqw; }
+.tt-candle { position: relative; width: 7cqw; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, var(--color-porcelain) 0 32%, var(--color-gold) 34% 100%); box-shadow: 0 1cqw 2cqw var(--color-shadow); }
+.tt-candle i { position: absolute; left: 50%; top: 50%; width: 20cqw; aspect-ratio: 1; border-radius: 50%; transform: translate(-50%, -50%); background: radial-gradient(circle, var(--color-flame) 0 6%, color-mix(in oklab, var(--color-flame-2) 45%, transparent) 14%, transparent 62%); mix-blend-mode: screen; transition: opacity 900ms var(--ease-in-out); }
 .js .tt-candle i { opacity: 0; }
-.js .tt-bowl i { opacity: 0; transform: scale(0.7) rotate(-40deg); }
 .js [data-lit="yes"] .tt-candle i { opacity: 1; animation: flicker 2.6s ease-in-out infinite; }
 .tt-candle:nth-of-type(2) i { animation-delay: -1.1s; }
 @keyframes flicker { 0%, 100% { transform: translate(-50%, -50%) scale(1); } 30% { transform: translate(-50%, -50%) scale(1.06); } 55% { transform: translate(-51%, -49%) scale(0.95); } 80% { transform: translate(-50%, -50%) scale(1.03); } }
-.tt-bowl { position: relative; width: 11cqw; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 40% 35%, var(--color-porcelain) 0 50%, var(--color-porcelain-2) 100%); box-shadow: 0 0.8cqw 1.6cqw var(--color-shadow), inset 0 0 0 0.2cqw var(--color-gold); }
-.tt-bowl i { position: absolute; inset: 14%; border-radius: 50%; transition: opacity 600ms var(--ease-out), transform 900ms var(--ease-out); }
-.js [data-centre="greens"] .tt-bowl i, .js [data-centre="apples"] .tt-bowl i, .js [data-centre="painting"] .tt-bowl i { opacity: 1; transform: none; }
-[data-centre="greens"] .tt-bowl i { background:
-  radial-gradient(circle at 30% 35%, var(--color-leaf) 0 16%, transparent 17%), radial-gradient(circle at 62% 30%, var(--color-leaf-2) 0 18%, transparent 19%),
-  radial-gradient(circle at 50% 60%, var(--color-leaf) 0 20%, transparent 21%), radial-gradient(circle at 28% 68%, var(--color-leaf-2) 0 15%, transparent 16%),
-  radial-gradient(circle at 72% 66%, var(--color-leaf) 0 16%, transparent 17%), radial-gradient(circle, var(--color-leaf-2) 0 60%, transparent 61%); }
-[data-centre="apples"] .tt-bowl i { background:
-  radial-gradient(circle at 32% 36%, var(--color-porcelain) 0 2%, var(--color-apple) 3% 15%, var(--color-apple-2) 19%, transparent 20%),
-  radial-gradient(circle at 66% 34%, var(--color-porcelain) 0 2%, var(--color-apple) 3% 15%, var(--color-apple-2) 19%, transparent 20%),
-  radial-gradient(circle at 50% 66%, var(--color-porcelain) 0 2%, var(--color-apple) 3% 16%, var(--color-apple-2) 20%, transparent 21%),
-  radial-gradient(circle at 26% 70%, var(--color-apple-2) 0 12%, transparent 13%), radial-gradient(circle at 76% 68%, var(--color-apple) 0 12%, transparent 13%); }
-[data-centre="painting"] .tt-bowl i { background-size: 300%; background-position: center; }
+.lt-platter { width: 30cqw; aspect-ratio: 1; border-radius: 50%; overflow: hidden; background: var(--color-porcelain); box-shadow: 0 0 0 1.4cqw var(--color-porcelain), 0 0 0 1.8cqw var(--color-gold), 0 2cqw 4cqw var(--color-shadow); will-change: transform; }
+.lt-platter img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.lt-pb { opacity: 0; }
+.lt-platter.is-empty img { visibility: hidden; }
 
-/* ---------------------------------------------------------- the place card */
-.tt-card {
-  position: absolute; z-index: 5; left: max(var(--gutter), calc((100% - var(--container)) / 2 + var(--gutter))); bottom: clamp(16px, 5svh, 56px);
-  width: min(400px, calc(100% - 2 * var(--gutter)));
-  display: grid; gap: var(--space-sm); padding: var(--space-lg) var(--space-xl);
-  background: var(--color-paper); color: var(--color-ink); border: 1px solid var(--color-gold); outline: 1px solid var(--color-gold); outline-offset: -8px;
-  box-shadow: 0 1.5rem 3rem var(--color-shadow);
-}
-.tt-card > * { animation: card-in 520ms var(--ease-out) both; }
-.tt-card > :nth-child(2) { animation-delay: 50ms; }
-.tt-card > :nth-child(3) { animation-delay: 100ms; }
-.tt-card > :nth-child(4) { animation-delay: 150ms; }
-@keyframes card-in { from { opacity: 0; transform: translateY(10px); } }
+/* ---------------------------------------------------------- the place cards travel beside their stretch of the table */
+.lt-chapter { position: absolute; left: 0; right: 0; }
+.lt-card { position: sticky; top: calc(var(--bar-h) + 22svh); }
+.tt-card { display: grid; gap: var(--space-sm); padding: var(--space-lg) var(--space-xl); background: var(--color-paper); color: var(--color-ink); border: 1px solid var(--color-gold); outline: 1px solid var(--color-gold); outline-offset: -8px; box-shadow: 0 1.5rem 3rem var(--color-shadow); }
 .tt-course { font-family: var(--font-outlier); font-size: 1.9rem; line-height: 1.1; color: var(--color-accent); }
 .tt-card h2 { font-size: clamp(1.75rem, 1.3rem + 1.4vw, 2.4rem); line-height: 1.1; }
 .tt-card p { color: var(--color-muted); }
@@ -147,70 +98,33 @@
 .tt-card .btn { justify-self: start; }
 .tt-links { display: grid; gap: var(--space-2xs); }
 .tt-links a { color: var(--color-accent); min-height: 44px; display: inline-flex; align-items: center; font-family: var(--font-display); font-size: var(--text-lg); }
-.tt-hint { display: inline-flex; align-items: center; gap: var(--space-xs); font-style: italic; }
-.tt-hint::after { content: ""; width: 1px; height: 28px; background: var(--color-accent); animation: hint 1.8s var(--ease-in-out) infinite; transform-origin: top; }
-@keyframes hint { 0% { transform: scaleY(0); } 50% { transform: scaleY(1); } 100% { transform: scaleY(1); opacity: 0; } }
 
-/* progress, one dot per course */
-.tt-dots { position: absolute; z-index: 5; right: var(--gutter); top: 50%; transform: translateY(-50%); list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-sm); }
-.tt-dots li { width: 8px; height: 8px; border-radius: 50%; border: 1px solid var(--color-gold); transition: background-color var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-out); }
-.tt-dots li.is-on { background: var(--color-gold); transform: scale(1.3); }
+/* the courses, one dot each, held on screen */
+.lt-dots { position: sticky; top: 50svh; list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-sm); justify-items: start; }
+.lt-dots li { width: 8px; height: 8px; border-radius: 50%; border: 1px solid var(--color-gold); transition: background-color var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-out); }
+.lt-dots li.is-on { background: var(--color-gold); transform: scale(1.3); }
 
-.tt-steps > div { height: 100svh; }
-
-/* ---------------------------------------------------------- phones: a long table seen end on */
-@media (max-width: 47.99rem) {
-  .tt-table { width: min(62%, calc((100svh - var(--bar-h)) * 0.42)); aspect-ratio: 9 / 16; margin-top: -24svh; }
-  .tt-place { --P: 20cqw; }
-  .tt-place:nth-child(1) { --x: 18%; --y: 24%; --r: 90deg; }
-  .tt-place:nth-child(2) { --x: 18%; --y: 50%; --r: 90deg; }
-  .tt-place:nth-child(3) { display: none; }
-  .tt-place:nth-child(4) { --x: 82%; --y: 24%; --r: -90deg; }
-  .tt-place:nth-child(5) { --x: 82%; --y: 50%; --r: -90deg; }
-  .tt-place:nth-child(6) { display: none; }
-  .tt-place .tt-glass, .tt-place .tt-napkin { display: none; }
-  .tt-centre { top: 76%; flex-direction: column; gap: 3cqw; }
-  .tt-candle { width: 6cqw; } .tt-candle i { width: 16cqw; }
-  .tt-bowl { width: 18cqw; }
-  .tt-wood { background: repeating-linear-gradient(0deg, var(--color-wood) 0 12cqw, var(--color-wood-2) 12cqw 12.3cqw, var(--color-wood-3) 12.3cqw 24cqw, var(--color-wood-2) 24cqw 24.3cqw); }
-  .tt-card { left: var(--gutter); right: var(--gutter); width: auto; padding: var(--space-md) var(--space-lg); gap: var(--space-xs); }
-  .tt-course { font-size: 1.5rem; }
-  .tt-dots { right: var(--space-xs); }
+/* ---------------------------------------------------------- narrower screens: the table fills the width, the cards ride over it */
+@media (max-width: 63.99rem) {
+  .lt-grid { grid-template-columns: minmax(0, 1fr); padding-top: var(--space-xl); }
+  .lt-table { grid-column: 1; width: min(560px, 100%); justify-self: center; }
+  .lt-cards { grid-column: 1; z-index: 60; width: min(560px, 100%); justify-self: center; pointer-events: none; }
+  .lt-intro { position: relative; margin-bottom: var(--space-xl); z-index: 61; }
+  .lt-card { top: calc(100svh - 14rem); pointer-events: auto; padding: var(--space-md) var(--space-lg); gap: var(--space-2xs); }
+  .lt-card .tt-course { font-size: 1.4rem; }
+  .lt-card h2 { font-size: 1.6rem; }
+  .lt-card .tt-avail { display: none; }
+  .lt-side { display: none; }
 }
 
 /* ---------------------------------------------------------- reduced motion: the cloths change, nothing moves */
 @media (prefers-reduced-motion: reduce) {
-  .tt-table { transform: none !important; }
-  .tt-art { transform: none; }
-  .tt-hint::after { display: none; }
+  .lt-bolt { display: none; }
+  .tt-candle i { animation: none !important; }
 }
 
-/* wide screens: the table sits beside the place card */
-@media (min-width: 80rem) {
-  .tt-card { width: min(380px, 32vw); bottom: auto; top: 50%; transform: translateY(-50%); }
-  .tt-stage { padding-left: calc(min(380px, 32vw) + max(var(--gutter), (100vw - var(--container)) / 2 + var(--gutter)) + 3vw); padding-right: 5vw; }
-  .tt-table { width: min(1000px, 100%, calc((100svh - var(--bar-h)) * 1.35)); margin-top: -2svh; }
+/* small laptops: the cards beside a wider table, no course dots */
+@media (min-width: 64rem) and (max-width: 79.99rem) {
+  .lt-grid { grid-template-columns: minmax(0, 1fr) min(540px, 52%); }
+  .lt-side { display: none; }
 }
-
-/* tablets and small laptops: the table above, the card below it */
-@media (min-width: 48rem) and (max-width: 79.99rem) {
-  .tt-table { width: min(860px, 80%, calc((100svh - var(--bar-h)) * 1.15)); margin-top: -22svh; }
-  .tt-card { width: min(560px, calc(100% - 2 * var(--gutter))); left: 50%; transform: translateX(-50%); padding: var(--space-md) var(--space-xl); gap: var(--space-xs); }
-  .tt-card .tt-course { font-size: 1.5rem; }
-}
-
-/* short screens: a smaller card so the table shows */
-@media (max-height: 760px) {
-  .tt-card { padding: var(--space-sm) var(--space-lg); gap: var(--space-2xs); }
-  .tt-card h2 { font-size: 1.6rem; }
-  .tt-card .tt-course { font-size: 1.35rem; }
-  .tt-sizes .tt-avail { display: none; }
-}
-@media (max-width: 47.99rem) { .tt-sizes .tt-avail { display: none; } .tt-card h2 { font-size: 1.6rem; } }
-
-/* the photograph at the bottom of the dive */
-.tt-photo { position: absolute; inset: 0; z-index: 4; overflow: hidden; opacity: 0; pointer-events: none; background: var(--color-room); will-change: opacity, clip-path; }
-.tt-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; will-change: transform; }
-.tt-photo-b { opacity: 0; }
-.tt-photo::after { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 50%, transparent 55%, var(--color-night) 100%); }
-.tt-steps { height: 600svh; }

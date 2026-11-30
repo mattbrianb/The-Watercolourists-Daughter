@@ -1,138 +1,146 @@
-// Set the table: one long scroll from top to bottom, every movement scrubbed by scroll position.
-//
-//   intro   the bare table; the camera rises over it
-//   for each painting in stock:
-//     lay   the magician's pull: the old cloth is whipped off sideways and the new one is underneath
-//           (the first is thrown on and settles); plates lift, spin and land showing the new painting,
-//           one after another; napkins fold shut and open in the new print; the room relights
-//     dive  the camera drops into the table and lands on a real top-down photograph of that cloth
-//     rise  the photograph shrinks back into the centre of the table and the camera pulls out
-//   finale  the table is set, a different painting at each place
-//
-// Scrolling back plays everything in reverse. Only transform, opacity and clip-path move.
-// Under reduced motion the scenes change without movement. Without script the page lists the paintings.
+// Set the table: one long table running down the page, seen from above. Nothing is pinned;
+// you scroll along it. Each painting in stock is unrolled down the table in turn: the new cloth
+// sweeps down the screen over the old one with a rippling edge and a rolled bolt riding the seam.
+// As the seam passes each place, the plate lifts and flips to the new painting, the napkin folds
+// shut and opens in the new print, the glass takes the new tint and the centre platter changes to
+// a photograph from the shoot. The room relights with each painting. Scrolling up plays it back.
+// Only transform, opacity and clip-path move. Reduced motion: the cloths change without movement.
 (() => {
-  const root = document.querySelector("[data-tt]");
+  const root = document.querySelector("[data-lt]");
   if (!root) return;
   const $ = (s, r = root) => r.querySelector(s);
-  const sticky = $(".tt-sticky");
   const table = $("[data-table]");
   const clothsEl = $("[data-cloths]");
-  const placesEl = $("[data-places]");
-  const card = $("[data-card]");
+  const thingsEl = $("[data-things]");
+  const chaptersEl = $("[data-chapters]");
   const dotsEl = $("[data-dots]");
-  const stepsEl = $("[data-steps]");
-  const photo = $("[data-photo]");
-  const photoA = $(".tt-photo-a");
-  const photoB = $(".tt-photo-b");
   const reduce = matchMedia("(prefers-reduced-motion: reduce)");
   const SEED = window.SHOP_SEED || {};
   const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
   const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
-  const easeOut = (t) => 1 - Math.pow(1 - t, 3);
-  const span = (u, a, b) => clamp((u - a) / (b - a));
   const bell = (t) => Math.sin(Math.PI * clamp(t));
   const art = (id) => `img/w/${(SEED.details || {})[id] || (SEED.covers || {})[id] || "p21"}-1024.jpg`;
   const print = (id) => ((SEED.details || {})[id] ? `img/w/t-${id}.jpg` : art(id));
-  const scenes = (id) => ((SEED.scenes || {})[id] || []).map(([pid, alt]) => ({ src: `img/w/${pid}-1024.jpg`, alt }));
+  const scene = (id, n) => { const sc = (SEED.scenes || {})[id] || []; return sc.length ? `img/w/${sc[n % sc.length][0]}-560.jpg` : art(id); };
   const COURSES = ["To begin", "To follow", "To finish", "And after that", "And then"];
   const LOOK = {
-    "fruit-flora-vintage": { mood: "night", lit: "yes", centre: "painting", tint: "var(--color-tint-vintage)" },
-    "fruit-flora-white": { mood: "day", lit: "no", centre: "greens", tint: "var(--color-tint-white)" },
-    "apple-lily": { mood: "dusk", lit: "yes", centre: "apples", tint: "var(--color-tint-lily)" },
+    "fruit-flora-vintage": { mood: "night", tint: "var(--color-tint-vintage)" },
+    "fruit-flora-white": { mood: "day", tint: "var(--color-tint-white)" },
+    "apple-lily": { mood: "dusk", tint: "var(--color-tint-lily)" },
   };
-  const look = (p) => (p && LOOK[p.id]) || (p ? { mood: "night", lit: "yes", centre: "painting", tint: "var(--color-gold)" } : { mood: "night", lit: "no", centre: "none", tint: "var(--color-gold)" });
-  const LEN = { intro: 1, lay: 1.3, dive: 1.5, rise: 0.8, finale: 1.2 };
+  const look = (p) => (p && LOOK[p.id]) || { mood: "night", tint: "var(--color-gold)" };
 
-  // ------------------------------------------------------------ place settings, built once
-  const places = Array.from({ length: 6 }, (_, i) => {
-    const el = document.createElement("div");
-    el.className = "tt-place";
-    el.innerHTML = `<span class="tt-napkin"></span><span class="tt-fork"></span><span class="tt-plate"><span class="tt-spin"><span class="tt-art tt-art-a is-blank"></span><span class="tt-art tt-art-b is-blank"></span></span></span><span class="tt-knife"></span><span class="tt-glass"></span>`;
-    placesEl.append(el);
-    return { el, plate: el.querySelector(".tt-plate"), spin: el.querySelector(".tt-spin"), a: el.querySelector(".tt-art-a"), b: el.querySelector(".tt-art-b"), napkin: el.querySelector(".tt-napkin"), i, faces: "" };
-  });
+  // the length of the table, in screens of scrolling
+  const LEAD = 0.2;   // bare table before the first cloth
+  const ROLL = 1.1;   // one cloth unrolling down the screen
+  const STAY = 1.4;   // a painting laid, to look at
+  const TAIL = 0.9;   // the set table at the end
 
   let products = [];
-  let cloths = [];
-  let timeline = [];
-  let total = 1;
-  let chapterKey = "";
-  let photoKey = "";
+  let layers = [];    // { cloth, bolt, start }
+  let places = [];    // { el, y, plate, spin, a, b, napkin, faces }
+  let platters = [];  // { el, y, a, b, n, faces }
+  let vh = 0, tableH = 0, tableW = 0;
   let key = "";
+  let mood = "";
 
-  const face = (el, p) => {
-    if (!p) { el.classList.add("is-blank"); el.style.backgroundImage = ""; return; }
-    el.classList.remove("is-blank");
-    el.style.backgroundImage = `url("${art(p.id)}")`;
-  };
-  const setFaces = (pl, from, to) => {
-    const k = `${from?.id || "-"}>${to?.id || "-"}`;
-    if (pl.faces === k) return;
-    pl.faces = k;
-    face(pl.a, from); face(pl.b, to);
-  };
-  const setNapkin = (pl, p) => {
-    const want = p ? `url("${print(p.id)}")` : "";
-    if (pl.napkin.style.backgroundImage !== want) pl.napkin.style.backgroundImage = want;
-  };
-
-  // ------------------------------------------------------------ build from live stock
-  function build() {
+  // ------------------------------------------------------------ build from live stock and the screen size
+  function build(force) {
     const T = window.TWD;
     if (!T) return;
     const C = T.content;
-    const inStock = C.products.filter((p) => p.visible && Object.keys(p.prices).some((s) => p.prices[s] != null && p.stock[s] !== 0));
-    const next = C.products.map((p) => `${p.id}:${p.stock.small}:${p.stock.large}:${p.prices.small}:${p.prices.large}:${p.visible}`).join(",");
-    if (next === key) return;
+    const next = C.products.map((p) => `${p.id}:${p.stock.small}:${p.stock.large}:${p.prices.small}:${p.prices.large}:${p.visible}`).join(",") + `@${innerWidth}x${innerHeight}`;
+    if (next === key && !force) return;
     key = next;
-    products = inStock;
+    products = C.products.filter((p) => p.visible && Object.keys(p.prices).some((s) => p.prices[s] != null && p.stock[s] !== 0));
+    const K = products.length;
+    vh = innerHeight;
+    tableW = table.offsetWidth;
+    const span = LEAD + K * (ROLL + STAY) + TAIL;
+    tableH = Math.round((span + 1) * vh);
+    table.style.height = `${tableH}px`;
 
+    // the cloths, each as long as the table, stacked in order
     clothsEl.innerHTML = "";
-    cloths = products.map((p) => {
-      const c = document.createElement("div");
-      c.className = "tt-cloth";
-      c.style.backgroundImage = `url("${print(p.id)}")`;
-      clothsEl.append(c);
-      return c;
+    layers = products.map((p, k) => {
+      const cloth = document.createElement("div");
+      cloth.className = "lt-cloth";
+      cloth.style.backgroundImage = `url("${print(p.id)}")`;
+      const bolt = document.createElement("div");
+      bolt.className = "lt-bolt";
+      bolt.style.backgroundImage = `url("${print(p.id)}")`;
+      clothsEl.append(cloth, bolt);
+      return { cloth, bolt, start: LEAD + k * (ROLL + STAY) };
     });
-    products.forEach((p) => [art(p.id), print(p.id), ...scenes(p.id).map((s) => s.src)].forEach((src) => { const im = new Image(); im.src = src; }));
+    products.forEach((p) => [art(p.id), print(p.id), scene(p.id, 0), scene(p.id, 1)].forEach((src) => { const im = new Image(); im.src = src; }));
 
-    timeline = [{ type: "intro", len: LEN.intro }];
-    products.forEach((p, i) => {
-      timeline.push({ type: "lay", i, len: LEN.lay }, { type: "dive", i, len: LEN.dive }, { type: "rise", i, len: LEN.rise });
+    // places down both long sides, a candle or a platter down the middle
+    thingsEl.innerHTML = "";
+    places = []; platters = [];
+    const gap = Math.max(tableW * 0.62, 180);
+    let n = 0;
+    for (let y = gap * 0.55; y < tableH - gap * 0.4; y += gap, n++) {
+      ["left", "right"].forEach((side) => {
+        const el = document.createElement("div");
+        el.className = `lt-place lt-${side}`;
+        el.style.top = `${y}px`;
+        el.innerHTML = `<span class="tt-napkin"></span><span class="tt-fork"></span><span class="tt-plate"><span class="tt-spin"><span class="tt-art tt-art-a is-blank"></span><span class="tt-art tt-art-b is-blank"></span></span></span><span class="tt-knife"></span><span class="tt-glass"></span>`;
+        thingsEl.append(el);
+        places.push({ el, y, plate: el.querySelector(".tt-plate"), spin: el.querySelector(".tt-spin"), a: el.querySelector(".tt-art-a"), b: el.querySelector(".tt-art-b"), napkin: el.querySelector(".tt-napkin"), glass: el.querySelector(".tt-glass"), faces: "", i: places.length });
+      });
+      const mid = document.createElement("div");
+      if (n % 2) {
+        mid.className = "lt-mid lt-candles";
+        mid.innerHTML = `<span class="tt-candle"><i></i></span><span class="tt-candle"><i></i></span>`;
+        mid.style.top = `${y}px`;
+        thingsEl.append(mid);
+      } else {
+        mid.className = "lt-mid lt-platter";
+        const first = scene((products[0] || C.products[0]).id, n / 2);
+        mid.innerHTML = `<img class="lt-pa" src="${first}" alt="" decoding="async"><img class="lt-pb" src="${first}" alt="" decoding="async">`;
+        mid.style.top = `${y}px`;
+        thingsEl.append(mid);
+        platters.push({ el: mid, y, a: mid.querySelector(".lt-pa"), b: mid.querySelector(".lt-pb"), n, faces: "" });
+      }
+    }
+
+    // a place card for each painting, travelling beside its stretch of the table
+    $$(".lt-chapter").forEach((c) => c.remove());
+    products.forEach((p, k) => {
+      const c = document.createElement("div");
+      c.className = "lt-chapter";
+      c.style.top = `${(layers[k].start + ROLL * 0.75) * vh}px`;
+      c.style.height = `${(STAY + ROLL * 0.6) * vh}px`;
+      c.innerHTML = `<div class="tt-card lt-card">${cardFor(p, k)}</div>`;
+      chaptersEl.append(c);
     });
-    timeline.push({ type: "finale", len: LEN.finale });
-    let t = 0;
-    timeline.forEach((s) => { s.start = t; t += s.len; });
-    total = t;
-    stepsEl.style.height = `${total * 100}svh`;
-    stepsEl.innerHTML = "";
-    const chapters = products.length + 2;
-    dotsEl.innerHTML = Array.from({ length: chapters }, () => "<li></li>").join("");
-    chapterKey = ""; photoKey = "";
-    places.forEach((pl) => { pl.faces = ""; });
+    const end = document.createElement("div");
+    end.className = "lt-chapter lt-end";
+    end.style.top = `${(LEAD + K * (ROLL + STAY)) * vh}px`;
+    end.style.height = `${(TAIL + 0.6) * vh}px`;
+    end.innerHTML = `<div class="tt-card lt-card">${endCard()}</div>`;
+    chaptersEl.append(end);
+    chaptersEl.style.height = `${tableH}px`;
+
+    dotsEl.innerHTML = products.map(() => "<li></li>").join("");
+    mood = "";
     frame();
   }
+  const $$ = (s, r = root) => [...r.querySelectorAll(s)];
 
-  // ------------------------------------------------------------ the place card
-  function cardFor(kind, i) {
+  function cardFor(p, k) {
     const T = window.TWD;
     const C = T.content;
-    const K = products.length;
-    if (kind === "intro") {
-      return K
-        ? `<p class="tt-course">Set the table</p><h2>Her paintings, one course at a time</h2><p>Scroll slowly. Each cloth is laid as you go, with what is left of the first batch.</p><p class="tt-hint">Scroll</p>`
-        : `<p class="tt-course">Set the table</p><h2>The first batch has sold out</h2><p>Join the list and we’ll tell you when the next one is printed.</p><a class="btn btn-solid" href="limited-edition.html">Join the list</a>`;
-    }
-    if (kind === "product") {
-      const p = products[i];
-      const sizes = ["small", "large"].filter((s) => p.prices[s] != null).map((s) => {
-        const [a] = T.avail(p, s);
-        return `<div><dt>${T.fmt(C.words[`size_${s}_label`] || s)}</dt><dd>${T.rand(p.prices[s])}</dd><dd class="tt-avail">${T.fmt(C.words[`size_${s}_seats`] || "")}, ${a.toLowerCase()}</dd></div>`;
-      }).join("");
-      return `<p class="tt-course">${COURSES[Math.min(i, COURSES.length - 1)]}</p><h2 class="lockup">${T.lockup(p)}</h2><dl class="tt-sizes">${sizes}</dl><a class="btn btn-solid" href="${p.id}.html">Choose your size</a>`;
-    }
+    const sizes = ["small", "large"].filter((s) => p.prices[s] != null).map((s) => {
+      const [a] = T.avail(p, s);
+      return `<div><dt>${T.fmt(C.words[`size_${s}_label`] || s)}</dt><dd>${T.rand(p.prices[s])}</dd><dd class="tt-avail">${T.fmt(C.words[`size_${s}_seats`] || "")}, ${a.toLowerCase()}</dd></div>`;
+    }).join("");
+    return `<p class="tt-course">${COURSES[Math.min(k, COURSES.length - 1)]}</p><h2 class="lockup">${T.lockup(p)}</h2><dl class="tt-sizes">${sizes}</dl><a class="btn btn-solid" href="${p.id}.html">Choose your size</a>`;
+  }
+  function endCard() {
+    const T = window.TWD;
+    const C = T.content;
+    if (!products.length) return `<p class="tt-course">Set the table</p><h2>The first batch has sold out</h2><p>Join the list and we’ll tell you when the next one is printed.</p><a class="btn btn-solid" href="limited-edition.html">Join the list</a>`;
     const gone = C.products.filter((p) => p.visible && !products.includes(p));
     return `<p class="tt-course">The table is set</p><h2>Which one is yours?</h2><div class="tt-links">${products.map((p) => `<a href="${p.id}.html">${T.lockup(p)}</a>`).join("")}</div>${gone.length ? `<p>Sold out for now: ${gone.map((p) => T.lockup(p)).join(", ")}. <a href="limited-edition.html">Join the list</a>.</p>` : ""}`;
   }
@@ -141,140 +149,101 @@
   let ticking = false;
   function frame() {
     ticking = false;
-    if (!timeline.length) return;
+    if (!vh) return;
     const still = reduce.matches;
     const K = products.length;
-    const bar = parseFloat(getComputedStyle(sticky).top) || 0;
-    const range = Math.max(1, root.offsetHeight - sticky.offsetHeight);
-    const p = clamp((bar - root.getBoundingClientRect().top) / range) * total;
-    let seg = timeline[timeline.length - 1];
-    for (const s of timeline) { if (p < s.start + s.len) { seg = s; break; } }
-    const u = clamp((p - seg.start) / seg.len);
-    const cur = seg.type === "intro" ? -1 : seg.type === "finale" ? K - 1 : seg.i;
-    const prod = cur >= 0 ? products[cur] : null;
+    const top = table.getBoundingClientRect().top;      // table top relative to the screen
+    const bar = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--bar-h")) || 0;
+    const s = (bar - top) / vh;                          // screens scrolled along the table
+    const viewTop = bar - top;                           // the screen's top edge, in table pixels
+    const view = vh - bar;
 
-    // ---------------- cloths
-    cloths.forEach((c, j) => {
-      let op = 0, tf = "", z = 1;
-      if (j === cur) {
-        op = 1;
-        if (seg.type === "lay" && j === 0 && !still) {
-          // the first cloth is thrown on and settles
-          const e = easeOut(span(u, 0, 0.55));
-          op = clamp(e * 1.6);
-          tf = `translateY(${(1 - e) * -14}%) rotate(${(1 - e) * -7}deg) scale(${1.22 - 0.22 * e})`;
-        } else if (seg.type === "lay" && j === 0 && still) op = u > 0.3 ? 1 : 0;
-      } else if (seg.type === "lay" && j === cur - 1) {
-        // the old cloth is whipped off to the side, revealing the new one beneath
-        z = 2; op = 1;
-        if (still) op = u > 0.5 ? 0 : 1;
-        else {
-          const e = ease(span(u, 0.05, 0.6));
-          tf = `translateX(${e * 125}%) translateY(${bell(e) * -6}%) rotate(${e * 9}deg) skewX(${bell(e) * -14}deg) scaleY(${1 - bell(e) * 0.12})`;
-          op = 1 - span(e, 0.85, 1);
-        }
-      }
-      c.style.opacity = op;
-      c.style.transform = tf;
-      c.style.zIndex = z;
+    // where each cloth's leading edge is, in table pixels
+    const seams = layers.map((L, k) => {
+      const g = clamp((s - L.start) / ROLL);
+      const e = still ? (g > 0.5 ? 1 : 0) : ease(g);
+      let b = e <= 0 ? -1 : e >= 1 ? tableH + 1 : viewTop + (-0.08 + 1.16 * e) * view;
+      return { g, e, b, live: !still && g > 0 && g < 1 };
     });
 
-    // ---------------- plates and napkins
+    layers.forEach((L, k) => {
+      const { e, b, live } = seams[k];
+      L.cloth.style.zIndex = k + 1;
+      if (b < 0) { L.cloth.style.clipPath = "inset(0 0 100% 0)"; L.bolt.style.opacity = 0; return; }
+      if (b > tableH) { L.cloth.style.clipPath = "none"; L.bolt.style.opacity = 0; return; }
+      if (!live) { L.cloth.style.clipPath = `inset(0 0 ${tableH - b}px 0)`; L.bolt.style.opacity = 0; return; }
+      // a rippling hem: the edge waves while the cloth is moving
+      const amp = tableW * 0.035 * bell(e);
+      const pts = [];
+      for (let x = 100; x >= 0; x -= 5) pts.push(`${x}% ${b + amp * Math.sin(x / 100 * Math.PI * 3 + e * 9)}px`);
+      L.cloth.style.clipPath = `polygon(0 0, 100% 0, ${pts.join(", ")})`;
+      L.bolt.style.opacity = bell(e) > 0.05 ? 1 : 0;
+      L.bolt.style.transform = `translateY(${b}px)`;
+      L.bolt.style.zIndex = k + 1;
+    });
+
+    // what is laid at a point on the table, and how far through its turn it is
+    const at = (y) => {
+      let k = -1;
+      for (let i = K - 1; i >= 0; i--) { if (seams[i].b > y - vh * 0.09) { k = i; break; } }
+      if (k < 0) return { from: null, to: null, f: 0 };
+      const f = still ? 1 : clamp((seams[k].b - y) / (vh * 0.18) + 0.5);
+      return { from: k > 0 ? products[k - 1] : null, to: products[k], f };
+    };
+    const near = (y) => y > viewTop - vh * 0.6 && y < viewTop + vh * 1.6;
+
     places.forEach((pl) => {
-      let from = prod, to = prod, f = 0;
-      if (seg.type === "lay") {
-        from = cur > 0 ? products[cur - 1] : null;
-        to = prod;
-        f = still ? (u > 0.5 ? 1 : 0) : ease(span(u, 0.25 + pl.i * 0.06, 0.62 + pl.i * 0.06));
-      } else if (seg.type === "finale" && K > 1) {
-        from = products[K - 1];
-        to = products[pl.i % K];
-        f = still ? (u > 0.5 ? 1 : 0) : ease(span(u, 0.1 + pl.i * 0.07, 0.5 + pl.i * 0.07));
-      } else if (seg.type === "intro") { from = null; to = null; }
-      setFaces(pl, from, to);
+      if (!near(pl.y)) return;
+      const { from, to, f } = at(pl.y);
+      const fk = `${from?.id || "-"}>${to?.id || "-"}`;
+      if (pl.faces !== fk) {
+        pl.faces = fk;
+        setFace(pl.a, from); setFace(pl.b, to);
+      }
       const lift = still ? 0 : bell(f);
       pl.spin.style.transform = `rotateY(${f * 180}deg)`;
-      pl.plate.style.transform = still ? "" : `scale(${1 + lift * 0.32}) rotate(${f * 300}deg)`;
-      pl.plate.style.zIndex = lift > 0.01 ? 3 : "";
-      // the napkin folds shut, then opens in the new print
-      setNapkin(pl, f > 0.5 ? to : from);
+      pl.plate.style.transform = still ? "" : `scale(${1 + lift * 0.3}) rotate(${f * 300 * (pl.i % 2 ? -1 : 1)}deg)`;
+      const showing = f > 0.5 ? to : from;
+      const nk = showing ? `url("${print(showing.id)}")` : "";
+      if (pl.napkin.style.backgroundImage !== nk) pl.napkin.style.backgroundImage = nk;
       pl.napkin.style.transform = still ? "" : `scaleX(${Math.max(0.04, Math.abs(Math.cos(Math.PI * f)))})`;
+      pl.glass.style.setProperty("--tint", look(showing).tint);
     });
 
-    // ---------------- the camera
-    if (!still) {
-      let tilt = 36, zoom = 1, turn = 0, y = 0;
-      if (seg.type === "intro") {
-        const r = ease(u);
-        tilt = 4 + 32 * r; zoom = 0.78 + 0.22 * r; turn = (1 - r) * -8;
-      } else if (seg.type === "lay") {
-        const w = bell(u);
-        tilt = 36 + 10 * w; zoom = 1 - 0.08 * w; turn = (cur % 2 ? 1 : -1) * 6 * w;
-      } else if (seg.type === "dive") {
-        const d = ease(span(u, 0, 0.6));
-        tilt = 36 * (1 - d); zoom = 1 + 2.1 * d; turn = (cur % 2 ? -1 : 1) * 10 * d; y = d * 4;
-      } else if (seg.type === "rise") {
-        const d = 1 - ease(u);
-        tilt = 36 * (1 - d); zoom = 1 + 2.1 * d; turn = (cur % 2 ? -1 : 1) * 10 * d; y = d * 4;
-      } else if (seg.type === "finale") {
-        const r = ease(u);
-        tilt = 36 - 8 * r; zoom = 1 - 0.1 * r; turn = -10 * r;
+    platters.forEach((pt) => {
+      if (!near(pt.y)) return;
+      const { from, to, f } = at(pt.y);
+      const fk = `${from?.id || "-"}>${to?.id || "-"}`;
+      if (pt.faces !== fk) {
+        pt.faces = fk;
+        if (from) pt.a.src = scene(from.id, pt.n / 2);
+        if (to) pt.b.src = scene(to.id, pt.n / 2);
+        pt.el.classList.toggle("is-empty", !to);
+        pt.a.style.visibility = from ? "" : "hidden";
       }
-      table.style.transform = `translateY(${y}%) rotateX(${tilt}deg) rotateZ(${turn}deg) scale(${zoom})`;
-    } else table.style.transform = "";
+      pt.b.style.opacity = still ? (f > 0.5 ? 1 : 0) : f;
+      pt.el.style.transform = still ? "translate(-50%, -50%)" : `translate(-50%, -50%) rotate(${(1 - f) * -40}deg) scale(${1 + bell(f) * 0.12})`;
+    });
 
-    // ---------------- the photograph at the bottom of the dive
-    const sc = prod ? scenes(prod.id) : [];
-    let pop = 0, clip = "none", sa = 1, opB = 0;
-    if (sc.length && (seg.type === "dive" || seg.type === "rise")) {
-      const k = `${prod.id}`;
-      if (photoKey !== k) {
-        photoKey = k;
-        photoA.src = sc[0].src; photoA.alt = sc[0].alt;
-        photoB.src = (sc[1] || sc[0]).src; photoB.alt = (sc[1] || sc[0]).alt;
-      }
-      if (seg.type === "dive") {
-        pop = still ? (u > 0.4 ? 1 : 0) : ease(span(u, 0.3, 0.62));
-        sa = still ? 1 : 1.28 - 0.2 * ease(span(u, 0.3, 1));
-        opB = still ? (u > 0.75 ? 1 : 0) : ease(span(u, 0.68, 0.95));
-      } else {
-        pop = still ? (u > 0.5 ? 0 : 1) : 1;
-        opB = 1;
-        // the photograph shrinks back into the centre of the table
-        if (!still) clip = `circle(${(1 - ease(span(u, 0, 0.8))) * 78 + 2}% at 50% 50%)`;
-        if (!still) pop = 1 - span(u, 0.7, 0.9);
-        sa = 1.08;
-      }
-    }
-    photo.style.opacity = pop;
-    photo.style.clipPath = clip;
-    photoA.style.transform = still ? "" : `scale(${sa})`;
-    photoB.style.transform = still ? "" : `scale(${sa})`;
-    photoB.style.opacity = opB;
-
-    // ---------------- the room and the card
-    const kind = seg.type === "intro" ? "intro" : seg.type === "finale" ? "finale" : "product";
-    const ck = `${kind}:${cur}`;
-    if (ck !== chapterKey) {
-      chapterKey = ck;
-      const L = look(prod);
-      root.dataset.mood = L.mood;
-      root.dataset.lit = kind === "finale" ? "yes" : L.lit;
-      root.dataset.centre = L.centre;
-      root.style.setProperty("--tint", L.tint);
-      const bowl = root.querySelector(".tt-bowl i");
-      bowl.style.backgroundImage = L.centre === "painting" && prod ? `url("${art(prod.id)}")` : "";
-      card.innerHTML = cardFor(kind, cur);
-      const dot = kind === "intro" ? 0 : kind === "finale" ? K + 1 : cur + 1;
-      [...dotsEl.children].forEach((d, i) => d.classList.toggle("is-on", i === dot));
-    }
-    root.classList.toggle("is-diving", pop > 0.5);
+    // the room follows the painting at the middle of the screen
+    const midY = viewTop + view / 2;
+    const { to: here } = at(midY);
+    const m = here ? look(here).mood : "night";
+    if (m !== mood) { mood = m; root.dataset.mood = m; root.dataset.lit = here ? (m === "day" ? "no" : "yes") : "no"; }
+    const idx = here ? products.indexOf(here) : -1;
+    [...dotsEl.children].forEach((d, i) => d.classList.toggle("is-on", i === idx));
+  }
+  function setFace(el, p) {
+    if (!p) { el.classList.add("is-blank"); el.style.backgroundImage = ""; return; }
+    el.classList.remove("is-blank");
+    el.style.backgroundImage = `url("${art(p.id)}")`;
   }
 
   const schedule = () => { if (!ticking) { ticking = true; requestAnimationFrame(frame); } };
+  let resizeTimer;
   window.addEventListener("scroll", schedule, { passive: true });
-  window.addEventListener("resize", schedule);
-  reduce.addEventListener?.("change", () => { places.forEach((pl) => { pl.faces = ""; }); schedule(); });
-  document.addEventListener("twd:content", build);
-  build();
+  window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => build(true), 150); });
+  reduce.addEventListener?.("change", () => { places.forEach((p) => { p.faces = ""; }); schedule(); });
+  document.addEventListener("twd:content", () => build(false));
+  build(false);
 })();

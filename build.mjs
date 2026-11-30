@@ -624,34 +624,27 @@ page("ordering.html", {
 
 page("set-the-table.html", {
   title: "Set the table · The Watercolourist’s Daughter",
-  desc: "Lay each of Lindy Acton’s paintings on the table in turn, with what is left of the first batch.",
+  desc: "One long table, laid with each of Lindy Acton’s paintings in turn as you scroll, with what is left of the first batch.",
   current: "set-the-table.html",
   cls: "is-table",
   extra: `\n<link rel="stylesheet" href="css/table.css">\n<script src="js/table.js" defer></script>`,
   body: `
-<section class="tt" data-tt aria-labelledby="tt-h">
-  <h1 id="tt-h" class="visually-hidden">Set the table</h1>
-  <div class="tt-sticky" aria-hidden="false">
-    <div class="tt-room">
-      <div class="tt-light tt-l-night"></div><div class="tt-light tt-l-day"></div><div class="tt-light tt-l-dusk"></div>
-      <div class="tt-stage">
-        <div class="tt-table" data-table>
-          <div class="tt-wood"></div>
-          <div class="tt-cloths" data-cloths></div>
-          <div class="tt-places" data-places></div>
-          <div class="tt-centre" data-centre>
-            <span class="tt-candle"><i></i></span>
-            <span class="tt-bowl"><i></i></span>
-            <span class="tt-candle"><i></i></span>
-          </div>
-        </div>
+<section class="lt" data-lt aria-labelledby="lt-h">
+  <div class="lt-light" aria-hidden="true"><i class="lt-l-night"></i><i class="lt-l-day"></i><i class="lt-l-dusk"></i></div>
+  <div class="lt-grid">
+    <div class="lt-cards" data-chapters>
+      <div class="lt-intro">
+        <h1 id="lt-h">Set the table</h1>
+        <p>One long table, laid with each of her paintings in turn. Scroll slowly.</p>
       </div>
     </div>
-    <div class="tt-photo" data-photo aria-hidden="true"><img class="tt-photo-a" src="img/w/${PHOTOS[PRODUCTS[0].id].scenes[0][0]}-1024.jpg" width="1024" height="1536" alt="" loading="lazy" decoding="async"><img class="tt-photo-b" src="img/w/${(PHOTOS[PRODUCTS[0].id].scenes[1] || PHOTOS[PRODUCTS[0].id].scenes[0])[0]}-1024.jpg" width="1024" height="1536" alt="" loading="lazy" decoding="async"></div>
-    <div class="tt-card" data-card aria-live="polite"></div>
-    <ol class="tt-dots" data-dots aria-hidden="true"></ol>
+    <div class="lt-table" data-table aria-hidden="true">
+      <div class="lt-wood"></div>
+      <div class="lt-cloths" data-cloths></div>
+      <div class="lt-things" data-things></div>
+    </div>
+    <div class="lt-side" aria-hidden="true"><ol class="lt-dots" data-dots></ol></div>
   </div>
-  <div class="tt-steps" data-steps></div>
   <div class="tt-static container">
     <h2 class="tt-static-intro">Each painting, laid on the table in turn</h2>
     <ul class="cards">${cardList(PRODUCTS, CARD_SIZES)}
