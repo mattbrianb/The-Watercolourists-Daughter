@@ -151,7 +151,7 @@ const img = (id, alt, { sizes = "100vw", cls = "", eager = false } = {}) =>
   `<img src="img/w/${id}-1024.jpg" srcset="img/w/${id}-560.jpg 560w, img/w/${id}-1024.jpg 1024w" sizes="${sizes}" width="1024" height="1536" alt="${esc(alt)}"${cls ? ` class="${cls}"` : ""} ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">`;
 const rabbit = () => `<img src="img/rabbit.png" width="240" height="180" alt="">`;
 
-function head(title, desc) {
+function head(title, desc, extra = "") {
   return `<!doctype html>
 <html lang="en-ZA">
 <head>
@@ -171,13 +171,13 @@ ${DRAFT ? '<meta name="robots" content="noindex, nofollow">\n' : ""}<title>${esc
 <link rel="stylesheet" href="css/site.css">
 <script src="js/config.js"></script>
 <script src="js/shop-data.js"></script>
-<script src="js/site.js" defer></script>
+<script src="js/site.js" defer></script>${extra}
 </head>`;
 }
 
 const NAV = [
   { href: "index.html", label: "Home page" },
-  { label: "Your table", children: [{ href: "tablecloths.html", label: "Tablecloths" }, { href: "napkins.html", label: "Napkins" }] },
+  { label: "Your table", children: [{ href: "set-the-table.html", label: "Set the table" }, { href: "tablecloths.html", label: "Tablecloths" }, { href: "napkins.html", label: "Napkins" }] },
   { label: "Our story", children: [{ href: "our-story.html", label: "Her legacy" }, { href: "video.html", label: "Video" }] },
   { href: "limited-edition.html", label: "Limited edition" },
 ];
@@ -209,7 +209,7 @@ const footer = `<footer class="foot" id="site-footer">
   <div class="container foot-in">
     <a class="foot-mark" href="index.html">${rabbit()}<span>The Watercolourist’s Daughter</span></a>
     <nav class="foot-nav" aria-label="Footer">
-      <div><p class="foot-h">Your table</p><a href="tablecloths.html">Tablecloths</a><a href="napkins.html">Napkins</a></div>
+      <div><p class="foot-h">Your table</p><a href="set-the-table.html">Set the table</a><a href="tablecloths.html">Tablecloths</a><a href="napkins.html">Napkins</a></div>
       <div><p class="foot-h">Our story</p><a href="our-story.html">Her legacy</a><a href="video.html">Video</a></div>
       <div><p class="foot-h">Ordering</p><a href="limited-edition.html">Limited edition</a><a href="ordering.html">Delivery and care</a></div>
     </nav>
@@ -266,8 +266,8 @@ const footer = `<footer class="foot" id="site-footer">
 </aside>
 <div class="scrim" data-scrim hidden></div>`;
 
-function page(file, { title, desc, current, body, cls = "" }) {
-  writeFileSync(new URL(file, OUT), `${head(title, desc)}
+function page(file, { title, desc, current, body, cls = "", extra = "" }) {
+  writeFileSync(new URL(file, OUT), `${head(title, desc, extra)}
 <body class="${cls}">
 ${header(current ?? file)}
 <main id="main">
@@ -379,7 +379,7 @@ page("tablecloths.html", {
   <div class="container">
     <div class="sec-head">
       <h1 id="tc-h">Tablecloths</h1>
-      <p ${w("tablecloths_intro")}</p>
+      <div class="sec-aside"><p ${w("tablecloths_intro")}</p><a class="link-quiet" href="set-the-table.html">Lay them on the table</a></div>
     </div>
     <div class="rows">${PRODUCTS.map((p, i) => {
       const ph = PHOTOS[p.id];
@@ -598,6 +598,43 @@ page("ordering.html", {
 </section>`,
 });
 
+page("set-the-table.html", {
+  title: "Set the table · The Watercolourist’s Daughter",
+  desc: "Lay each of Lindy Acton’s paintings on the table in turn, with what is left of the first batch.",
+  current: "set-the-table.html",
+  cls: "is-table",
+  extra: `\n<link rel="stylesheet" href="css/table.css">\n<script src="js/table.js" defer></script>`,
+  body: `
+<section class="tt" data-tt aria-labelledby="tt-h">
+  <h1 id="tt-h" class="visually-hidden">Set the table</h1>
+  <div class="tt-sticky" aria-hidden="false">
+    <div class="tt-room">
+      <div class="tt-light tt-l-night"></div><div class="tt-light tt-l-day"></div><div class="tt-light tt-l-dusk"></div>
+      <div class="tt-stage">
+        <div class="tt-table" data-table>
+          <div class="tt-wood"></div>
+          <div class="tt-cloths" data-cloths></div>
+          <div class="tt-places" data-places></div>
+          <div class="tt-centre" data-centre>
+            <span class="tt-candle"><i></i></span>
+            <span class="tt-bowl"><i></i></span>
+            <span class="tt-candle"><i></i></span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="tt-card" data-card aria-live="polite"></div>
+    <ol class="tt-dots" data-dots aria-hidden="true"></ol>
+  </div>
+  <div class="tt-steps" data-steps></div>
+  <div class="tt-static container">
+    <h2 class="tt-static-intro">Each painting, laid on the table in turn</h2>
+    <ul class="cards">${cardList(PRODUCTS, CARD_SIZES)}
+    </ul>
+  </div>
+</section>`,
+});
+
 page("thank-you.html", {
   title: "Thank you · The Watercolourist’s Daughter",
   desc: "Your order has been received.",
@@ -617,9 +654,9 @@ page("thank-you.html", {
 });
 
 // ================================================================ data files
-const SEED = { products: PRODUCTS, words: WORDS, settings: SETTINGS, todo: TODO, covers: Object.fromEntries(Object.entries(PHOTOS).map(([id, p]) => [id, p.cover])) };
+const SEED = { products: PRODUCTS, words: WORDS, settings: SETTINGS, todo: TODO, covers: Object.fromEntries(Object.entries(PHOTOS).map(([id, p]) => [id, p.cover])), details: Object.fromEntries(Object.entries(PHOTOS).map(([id, p]) => [id, p.detail])) };
 writeFileSync(new URL("js/shop-data.js", OUT), `// Generated by build.mjs: the starting content. The live site reads the Google Sheet when it is connected.\nwindow.SHOP_SEED = ${JSON.stringify(SEED, null, 1)};\n`);
 mkdirSync(GAS, { recursive: true });
 writeFileSync(new URL("Seed.gs", GAS), `// Generated by build.mjs: the starting rows setup() writes into an empty sheet.\nvar SEED = ${JSON.stringify(SEED, null, 1)};\n`);
 
-console.log("built", ["index", "tablecloths", ...PRODUCTS.map((p) => p.id), "our-story", "video", "napkins", "limited-edition", "ordering", "thank-you"].join(", "));
+console.log("built", ["index", "tablecloths", ...PRODUCTS.map((p) => p.id), "set-the-table", "our-story", "video", "napkins", "limited-edition", "ordering", "thank-you"].join(", "));

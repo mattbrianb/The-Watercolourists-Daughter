@@ -295,5 +295,10 @@ window.SHOP_SEED = {
   "fruit-flora-vintage": "p14",
   "fruit-flora-white": "p04",
   "apple-lily": "p09"
+ },
+ "details": {
+  "fruit-flora-vintage": "d-vintage",
+  "fruit-flora-white": "d-white",
+  "apple-lily": "d-apple-lily"
  }
 };

@@ -14,6 +14,13 @@
   --color-rule: oklch(86% 0.012 20);
   --color-accent: oklch(29% 0.095 12); --color-accent-2: oklch(35% 0.11 12); --color-accent-ink: oklch(97% 0.012 80); --color-focus: oklch(55% 0.13 70);
   --color-gold: oklch(82% 0.1 82); --color-on-accent-2: oklch(86% 0.025 40);
+  --color-wood: oklch(34% 0.05 48); --color-wood-2: oklch(28% 0.045 42); --color-wood-3: oklch(40% 0.055 55);
+  --color-room: oklch(17% 0.035 15); --color-porcelain: oklch(98.5% 0.004 90); --color-porcelain-2: oklch(91% 0.008 80);
+  --color-silver: oklch(84% 0.008 250); --color-silver-2: oklch(64% 0.01 250); --color-flame: oklch(90% 0.13 85); --color-flame-2: oklch(72% 0.17 55);
+  --color-night: oklch(12% 0.04 15 / 0.62); --color-day: oklch(98% 0.03 95 / 0.42); --color-dusk: oklch(42% 0.13 15 / 0.42);
+  --color-leaf: oklch(52% 0.13 140); --color-leaf-2: oklch(38% 0.1 145); --color-apple: oklch(52% 0.19 25); --color-apple-2: oklch(38% 0.15 20);
+  --color-shadow: oklch(10% 0.02 30 / 0.45);
+  --color-tint-vintage: oklch(36% 0.12 350); --color-tint-white: oklch(84% 0.07 140); --color-tint-lily: oklch(64% 0.16 10);
   --color-photo-scrim: oklch(15% 0.03 15 / 0.62);
   --font-display: "Forum", ui-serif, Georgia, serif; --font-body: "Cormorant Garamond", ui-serif, Georgia, serif; --font-outlier: "Pinyon Script", cursive;
   --radius-card: 0px; --radius-pill: 999px; --rule-hair: 1px; --shadow-card: none;

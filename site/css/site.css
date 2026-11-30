@@ -447,3 +447,6 @@ body.bag-lock { overflow: hidden; }
 /* ---------------------------------------------------------- open waiting lists */
 .waitlist-open { padding: 0; background: none; width: 100%; }
 .waitlist-label { font-size: var(--text-lead); color: var(--color-ink-2); }
+
+.sec-aside { display: grid; gap: var(--space-xs); justify-items: start; }
+@media (min-width: 60rem) { .sec-aside { justify-items: end; text-align: right; } }

@@ -96,6 +96,8 @@
       updateStock(box);
     });
     renderBag();
+    window.TWD = { content: C, avail, lockup, rand, fmt };
+    document.dispatchEvent(new CustomEvent("twd:content"));
   }
 
   async function loadContent() {
