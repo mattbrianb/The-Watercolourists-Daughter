@@ -296,7 +296,7 @@ const footer = `<footer class="foot" id="site-footer">
     <a class="foot-mark" href="index.html">${rabbit()}<span>The Watercolourist’s Daughter</span></a>
     <nav class="foot-nav" aria-label="Footer">
       <div><p class="foot-h">Your table</p><a href="tablecloths.html">Tablecloths</a><a href="napkins.html">Napkins</a><a href="set-the-table.html">Set the table</a></div>
-      <div><p class="foot-h">The story</p><a href="limited-edition.html">Why limited edition</a><a href="video.html">The video</a></div>
+      <div><p class="foot-h">The story</p><a href="limited-edition.html">Why limited edition</a><a href="video.html">The video</a><a href="https://www.instagram.com/thewatercolouristsdaughter/" target="_blank" rel="noopener">Instagram</a></div>
       <div><p class="foot-h">Ordering</p><a href="ordering.html">Delivery and care</a></div>
     </nav>
     <p class="foot-small">© 2026 The Watercolourist’s Daughter. Paintings by Lindy Acton.</p>
@@ -672,6 +672,7 @@ page("video.html", {
       <a href="video/the-video.mp4">Watch the film</a>
     </video></figure>
     <p class="video-caption" ${w("video_note")}</p>
+    <a class="link-quiet" href="https://www.instagram.com/thewatercolouristsdaughter/" target="_blank" rel="noopener">Follow The Watercolourist’s Daughter on Instagram</a>
   </div>
 </section>`,
 });
