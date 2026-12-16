@@ -1,8 +1,8 @@
 # Going live: Matt's setup guide
 
-The site works today in **preview mode**: Georgie can open `admin/index.html`, change wording, prices, stock and settings, and see them on the site in the same browser. Nothing is shared with anyone else, and nobody can pay yet.
+The site is connected to the `TWD Shop` Google Sheet. Wording, prices, stock and settings saved in the admin show on the live site for everyone. Nobody can pay yet: that needs the PayFast account (job 3).
 
-To make it real, there are four jobs, in this order. Total time is about an hour, plus waiting for PayFast to approve Georgie's account.
+There are four jobs, in this order. Total time is about an hour, plus waiting for PayFast to approve Georgie's account.
 
 | # | Job | Who | Time |
 |---|-----|-----|------|
@@ -14,6 +14,8 @@ To make it real, there are four jobs, in this order. Total time is about an hour
 ---
 
 ## 1. Connect the Google Sheet
+
+Done on 16 December 2026, except `ADMIN_PASSWORD` in step 6, which Matt types in himself. The steps are kept in case it has to be rebuilt.
 
 The sheet is the shop's database: products, wording, settings, orders, waiting list and Georgie's to-do list. Georgie never has to open it; the admin portal edits it for her.
 
@@ -85,9 +87,8 @@ Then set `PAYFAST_SANDBOX` to `no`, and do one real purchase of the cheapest ite
 ## For later (ask Claude)
 
 - New products or new photos (these need a page and pictures, so they're done in `build.mjs`).
-- The video on Our story.
-- Napkins as real products.
+- Live courier quotes by address (The Courier Guy, PUDO lockers).
 
 ## Testing locally
 
-`node dev/server.mjs` runs the site at http://localhost:8767 with the real `Code.gs` against a pretend sheet (`dev/data.json`), using PayFast's public sandbox test merchant. Admin password: `test`. `node dev/test-flow.mjs` runs 25 checks on checkout, stock, payments, the admin and the waiting list.
+`node dev/server.mjs` runs the site at http://localhost:8767 with the real `Code.gs` against a pretend sheet (`dev/data.json`), using PayFast's public sandbox test merchant. Admin password: `test`. `node dev/test-flow.mjs` runs checks on checkout, stock, payments, the admin and the waiting list.
