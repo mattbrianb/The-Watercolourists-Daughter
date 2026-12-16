@@ -516,7 +516,6 @@ body.bag-lock { overflow: hidden; }
 .batch-text .sec-title { margin-bottom: 0; }
 @media (min-width: 60rem) {
   .batch-in, .ordering-in { align-items: stretch; }
-  .batch-pic, .ordering-pic { position: static; aspect-ratio: auto; min-height: 100%; }
+  .batch-pic, .ordering-pic { position: relative; top: auto; aspect-ratio: auto; height: 100%; min-height: 0; }
   .batch-pic img, .ordering-pic img { position: absolute; inset: 0; }
-  .batch-pic, .ordering-pic { position: relative; }
 }
