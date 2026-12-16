@@ -511,3 +511,12 @@ body.bag-lock { overflow: hidden; }
 .video-portrait { margin: 0; width: min(460px, 100%); background: var(--color-paper-2); }
 .video-portrait video { display: block; width: 100%; height: auto; aspect-ratio: 9 / 16; background: var(--color-ink); }
 .video-caption { color: var(--color-muted); font-style: italic; }
+
+/* side photos run the full height of the words beside them, so the two columns end together */
+.batch-text .sec-title { margin-bottom: 0; }
+@media (min-width: 60rem) {
+  .batch-in, .ordering-in { align-items: stretch; }
+  .batch-pic, .ordering-pic { position: static; aspect-ratio: auto; min-height: 100%; }
+  .batch-pic img, .ordering-pic img { position: absolute; inset: 0; }
+  .batch-pic, .ordering-pic { position: relative; }
+}
