@@ -9,6 +9,9 @@ import { writeFileSync, mkdirSync, readFileSync, existsSync, unlinkSync } from "
 const OUT = new URL("./site/", import.meta.url);
 // While Georgia reviews the site, keep search engines out. Set to false when the domain goes live.
 const DRAFT = true;
+// "Set the table" is off until there is full artwork of each print (Georgia, Dec 2026). true brings the page
+// and its menu links back; the pieces are js/table.js, css/table.css and img/w/c-*, n-*, t-linen.
+const TABLE_PAGE = false;
 const GAS = new URL("./apps-script/", import.meta.url);
 // Pixel sizes of every web photo (written by the photo-resize step), so images reserve the right space.
 const DIMS = JSON.parse(readFileSync(new URL("./photos.json", import.meta.url), "utf8"));
@@ -136,10 +139,10 @@ const TODO = [
 
 // ================================================================ photos and page structure (Matt edits)
 // Photo ids: p## and s## are the first gallery downloads; a/b/c/d#### are the photographer's
-// SHOT_01/02/03/04 frames. The first photo in each list is the main picture on the product page.
+// SHOT_01/02/03/04 frames, f-* the front-on fence photos cropped closer. The first photo in each list is the main picture on the product page.
 const PHOTOS = {
   "fruit-flora-vintage": {
-    detail: "d-vintage", cover: "p14",
+    detail: "d-vintage", cover: "f-vintage",
     photos: [
       ["p12", "Fruit & Flora Vintage hung along a fence beneath tall pine trees"],
       ["p14", "The Vintage tablecloth draped over a wooden fence in a sunny field"],
@@ -152,7 +155,7 @@ const PHOTOS = {
     scenes: [["s05", "An apricot on the Vintage cloth, seen from above"], ["s04", "The Vintage print close up, with an apricot"]],
   },
   "fruit-flora-fresh": {
-    detail: "d-white", cover: "p04",
+    detail: "d-white", cover: "f-fresh",
     photos: [
       ["p02", "Fruit & Flora Fresh hung along a fence beneath tall pine trees"],
       ["p04", "The Fresh tablecloth draped over a wooden fence under a blue sky"],
@@ -165,7 +168,7 @@ const PHOTOS = {
     scenes: [["s02", "A loaf wrapped in a Fresh napkin, tied with string, on a wooden board"], ["s15", "Napkins in all three paintings folded on a wooden board"]],
   },
   "apples-lilies": {
-    detail: "d-apple-lily", cover: "p09",
+    detail: "d-apple-lily", cover: "f-apple-lily",
     photos: [
       ["p06", "Apples & Lilies hung along a fence beneath tall pine trees"],
       ["p09", "The Apples & Lilies tablecloth hanging on a fence in a green field"],
@@ -263,7 +266,7 @@ ${DRAFT ? '<meta name="robots" content="noindex, nofollow">\n' : ""}<title>${esc
 
 const NAV = [
   { href: "index.html", label: "Home page" },
-  { label: "Your table", children: [{ href: "tablecloths.html", label: "Tablecloths" }, { href: "napkins.html", label: "Napkins" }, { href: "set-the-table.html", label: "Set the table" }] },
+  { label: "Your table", children: [{ href: "tablecloths.html", label: "Tablecloths" }, { href: "napkins.html", label: "Napkins" }, ...(TABLE_PAGE ? [{ href: "set-the-table.html", label: "Set the table" }] : [])] },
   { href: "video.html", label: "The video" },
   { href: "limited-edition.html", label: "Limited edition" },
 ];
@@ -295,7 +298,7 @@ const footer = `<footer class="foot" id="site-footer">
   <div class="container foot-in">
     <a class="foot-mark" href="index.html">${rabbit()}<span>The Watercolourist’s Daughter</span></a>
     <nav class="foot-nav" aria-label="Footer">
-      <div><p class="foot-h">Your table</p><a href="tablecloths.html">Tablecloths</a><a href="napkins.html">Napkins</a><a href="set-the-table.html">Set the table</a></div>
+      <div><p class="foot-h">Your table</p><a href="tablecloths.html">Tablecloths</a><a href="napkins.html">Napkins</a>${TABLE_PAGE ? `<a href="set-the-table.html">Set the table</a>` : ""}</div>
       <div><p class="foot-h">The story</p><a href="limited-edition.html">Why limited edition</a><a href="video.html">The video</a><a href="https://www.instagram.com/thewatercolouristsdaughter/" target="_blank" rel="noopener">Instagram</a></div>
       <div><p class="foot-h">Ordering</p><a href="ordering.html">Delivery and care</a></div>
     </nav>
@@ -368,7 +371,7 @@ ${footer}
 // A product card that turns over: the styled photo on the front, the painting up close on the back.
 const card = (p, sizes) => {
   const ph = PHOTOS[p.id];
-  const alt = ph.photos.find((x) => x[0] === ph.cover)?.[1] ?? plain(p);
+  const alt = ph.photos.find((x) => x[0] === ph.cover)?.[1] ?? ph.photos[0][1];
   const label = p.kind === "napkin" ? `${plain(p)} napkins` : plain(p);
   return `
       <li class="flip" data-card="${p.id}">
@@ -444,8 +447,8 @@ page("index.html", {
       <dl class="size-list">
         ${["small", "large"].map((s) => `<div class="size-row"><dt ${w(`size_${s}_label`)}</dt><dd class="size-seats" ${w(`size_${s}_seats`)}</dd><dd class="size-price" data-size-from="${s}">${rand(CLOTHS[0][`price_${s}`])}</dd></div>`).join("\n        ")}
       </dl>
-      <a class="link-quiet" href="set-the-table.html">See them laid on the table</a>
-    </div>
+${TABLE_PAGE ? `      <a class="link-quiet" href="set-the-table.html">See them laid on the table</a>
+` : ""}    </div>
     <figure class="sizes-pic">${img("p18", "Fruit & Flora Fresh laid over a garden table, the cloth falling to the grass", { sizes: "(min-width: 60rem) 40vw, 100vw" })}</figure>
   </div>
 </section>
@@ -473,19 +476,18 @@ page("tablecloths.html", {
   <div class="cloth-panel">
     <h1 id="tc-h" class="cloth-lock"><span class="script">The</span> Table cloth</h1>
     <p ${w("tablecloths_intro")}</p>
-    <a class="link-quiet" href="set-the-table.html">Lay them on the table</a>
-  </div>
+${TABLE_PAGE ? `    <a class="link-quiet" href="set-the-table.html">Lay them on the table</a>
+` : ""}  </div>
 </section>
 
 <section class="sec" aria-label="The tablecloths">
   <div class="container">
     <div class="rows">${CLOTHS.map((p, i) => {
       const ph = PHOTOS[p.id];
-      const styled = ph.photos.find((x) => x[0] === ph.cover);
       return `
       <article class="row${i % 2 ? " row-flip" : ""}" data-row="${p.id}" aria-labelledby="row-${p.id}">
         <div class="row-pics">
-          <a class="row-main" href="${p.id}.html" tabindex="-1" aria-hidden="true">${img(styled[0], "", { sizes: "(min-width: 60rem) 34vw, 70vw" })}</a>
+          <a class="row-main" href="${p.id}.html" tabindex="-1" aria-hidden="true">${img(ph.cover, "", { sizes: "(min-width: 60rem) 34vw, 70vw" })}</a>
           <figure class="row-detail">${img(ph.detail, `${plain(p)} up close: the painted detail printed on the cloth`, { sizes: "(min-width: 60rem) 18vw, 40vw" })}</figure>
         </div>
         <div class="row-text">
@@ -697,7 +699,7 @@ page("ordering.html", {
 });
 
 // ================================================================ set the table
-page("set-the-table.html", {
+if (TABLE_PAGE) page("set-the-table.html", {
   title: "Set the table · The Watercolourist’s Daughter",
   desc: "See each of Lindy Acton’s paintings two ways: as napkins on white linen, then as the whole tablecloth.",
   current: "set-the-table.html",
@@ -759,7 +761,7 @@ page("thank-you.html", {
 });
 
 // pages Georgia asked to remove, and pages that were renamed
-for (const gone of ["our-story.html", "fruit-flora-white.html", "apple-lily.html"]) {
+for (const gone of ["our-story.html", "fruit-flora-white.html", "apple-lily.html", ...(TABLE_PAGE ? [] : ["set-the-table.html"])]) {
   const f = new URL(gone, OUT);
   if (existsSync(f)) unlinkSync(f);
 }
@@ -771,4 +773,4 @@ writeFileSync(new URL("js/shop-data.js", OUT), `// Generated by build.mjs: the s
 mkdirSync(GAS, { recursive: true });
 writeFileSync(new URL("Seed.gs", GAS), `// Generated by build.mjs: the starting rows setup() writes into an empty sheet.\nvar SEED = ${JSON.stringify(SEED, null, 1)};\n`);
 
-console.log("built", ["index", "tablecloths", "napkins", ...PRODUCTS.map((p) => p.id), "limited-edition", "video", "ordering", "set-the-table", "thank-you"].join(", "));
+console.log("built", ["index", "tablecloths", "napkins", ...PRODUCTS.map((p) => p.id), "limited-edition", "video", "ordering", ...(TABLE_PAGE ? ["set-the-table"] : []), "thank-you"].join(", "));

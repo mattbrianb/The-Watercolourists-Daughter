@@ -393,11 +393,12 @@ body.bag-lock { overflow: hidden; }
 /* ---------------------------------------------------------- tablecloths: one painting per row */
 .rows { display: grid; gap: var(--section-gap-s); }
 .row { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2xl); align-items: center; }
-.row-pics { position: relative; padding-bottom: 12%; }
+.row-pics { position: relative; }
 .row-main { display: block; width: 78%; aspect-ratio: 4 / 5; overflow: hidden; background: var(--color-paper-2); }
 .row-main img { width: 100%; height: 100%; object-fit: cover; transition: transform 700ms var(--ease-out); }
 @media (hover: hover) and (pointer: fine) { .row-main:hover img { transform: scale(1.03); } }
-.row-detail { position: absolute; right: 0; bottom: 0; width: 44%; aspect-ratio: 1; margin: 0; overflow: hidden; border: var(--space-xs) solid var(--color-paper); background: var(--color-paper-2); }
+/* the close-up sits over the sky, so it never covers the cloth */
+.row-detail { position: absolute; right: 0; top: 6%; width: 40%; aspect-ratio: 1; margin: 0; overflow: hidden; border: var(--space-xs) solid var(--color-paper); background: var(--color-paper-2); }
 .row-detail img { width: 100%; height: 100%; object-fit: cover; }
 .row-flip .row-main { margin-left: auto; }
 .row-flip .row-detail { right: auto; left: 0; }
@@ -415,6 +416,7 @@ body.bag-lock { overflow: hidden; }
 .is-out { color: var(--color-muted); text-decoration: line-through; text-decoration-thickness: 1px; }
 @media (min-width: 60rem) {
   .row { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--space-3xl); }
+  .row-flip { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
   .row-flip .row-pics { order: 2; }
 }
 
@@ -474,8 +476,9 @@ body.bag-lock { overflow: hidden; }
 /* ---------------------------------------------------------- Georgia's pages: tablecloth intro, napkins, why limited edition, the video */
 .sec-tint { background: var(--color-paper-2); }
 
-/* The Table Cloth: a white panel between two strips of the Vintage painting */
-.cloth-intro { background: var(--color-accent) url("../img/art-vintage.jpg") center top / 440px auto repeat; padding-inline: clamp(36px, 13vw, 240px); }
+/* The Table Cloth: a white panel over one photo of the Vintage print, so no joins show at the sides.
+   Swap cloth-sides.jpg for Georgia's full artwork when it arrives. */
+.cloth-intro { background: var(--color-accent) url("../img/cloth-sides.jpg") center / cover no-repeat; padding-inline: clamp(36px, 13vw, 240px); }
 .cloth-panel { max-width: 680px; margin-inline: auto; background: var(--color-paper); padding: var(--space-2xl) clamp(20px, 5vw, 56px) var(--space-2xl); display: grid; gap: var(--space-lg); justify-items: center; }
 .cloth-lock { display: grid; justify-items: center; text-align: center; max-width: 6ch; color: var(--color-accent); font-size: clamp(2.75rem, 1.8rem + 4.5vw, 4.75rem); text-transform: uppercase; line-height: 1; }
 .cloth-lock .script { font-size: 0.85em; line-height: 1.1; color: var(--color-accent); }

@@ -324,9 +324,9 @@ window.SHOP_SEED = {
   }
  ],
  "covers": {
-  "fruit-flora-vintage": "p14",
-  "fruit-flora-fresh": "p04",
-  "apples-lilies": "p09",
+  "fruit-flora-vintage": "f-vintage",
+  "fruit-flora-fresh": "f-fresh",
+  "apples-lilies": "f-apple-lily",
   "napkins-fruit-flora-vintage": "b0047",
   "napkins-fruit-flora-fresh": "b0024",
   "napkins-apples-lilies": "b0045"
