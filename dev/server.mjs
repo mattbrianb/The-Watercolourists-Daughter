@@ -29,7 +29,10 @@ const persist = () => writeFileSync(DATA, JSON.stringify(book, null, 1));
 const cell = (v) => {
   if (typeof v === "string") {
     if (v.startsWith("'")) return v.slice(1);
-    if (v.trim() !== "" && !isNaN(Number(v)) && !/^0\d/.test(v)) return Number(v);
+    // like the real Google Sheets: plain text is read as numbers, dates or formulas
+    if (v.startsWith("=")) return "#FORMULA!";
+    if (/^\d{4}-\d\d-\d\d \d\d:\d\d$/.test(v)) return new Date(v.replace(" ", "T") + ":00+02:00");
+    if (v.trim() !== "" && !isNaN(Number(v))) return Number(v);
   }
   return v ?? "";
 };

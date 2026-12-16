@@ -152,7 +152,7 @@ function checkout_(b) {
     var orderId = 'TWD-' + Utilities.formatDate(new Date(), TZ, 'yyMMdd') + '-' + Math.floor(1000 + Math.random() * 9000);
     append_('Orders', {
       order_id: orderId, created: now_(), status: 'Awaiting payment',
-      first_name: first, last_name: last, email: email, phone: phone ? "'" + phone : '',
+      first_name: first, last_name: last, email: email, phone: phone,
       delivery: delivery === 'pickup' ? 'Local pick-up' : 'Courier', address: address,
       items: lines.map(function (l) { return l.qty + ' × ' + l.name + ' (' + l.label + ')'; }).join('\n'),
       subtotal: subtotal, shipping: shipping, total: total, items_json: JSON.stringify(lines)
@@ -420,19 +420,24 @@ function table_(name) {
   var v = sh.getRange(2, 1, sh.getLastRow() - 1, h.length).getValues();
   return v.map(function (r, i) {
     var o = { _row: i + 2 };
-    h.forEach(function (k, j) { o[k] = r[j]; });
+    h.forEach(function (k, j) { o[k] = plain_(r[j]); });
     return o;
   }).filter(function (o) { return h.some(function (k) { return o[k] !== '' && o[k] != null; }); });
 }
 function update_(name, row, patch) {
   var sh = sheet_(name), h = headers_(sh);
   var cur = sh.getRange(row, 1, 1, h.length).getValues()[0];
-  sh.getRange(row, 1, 1, h.length).setValues([h.map(function (k, j) { return k in patch ? patch[k] : cur[j]; })]);
+  sh.getRange(row, 1, 1, h.length).setValues([h.map(function (k, j) { return cell_(k in patch ? patch[k] : cur[j]); })]);
 }
 function append_(name, obj) {
   var sh = sheet_(name), h = headers_(sh);
-  sh.appendRow(h.map(function (k) { return k in obj ? obj[k] : ''; }));
+  sh.appendRow(h.map(function (k) { return k in obj ? cell_(obj[k]) : ''; }));
 }
+// Sheets reads plain text as if someone typed it: "0012345" loses its zeros, dates change format, and
+// "=..." runs as a formula. A leading apostrophe keeps text exactly as it is (the sheet doesn't show it).
+function cell_(v) { return typeof v === 'string' && v !== '' ? "'" + v : v; }
+// Dates typed straight into the sheet come back in the same form the script writes.
+function plain_(v) { return Object.prototype.toString.call(v) === '[object Date]' ? Utilities.formatDate(v, TZ, 'yyyy-MM-dd HH:mm') : v; }
 function settings_() {
   var o = {};
   table_('Settings').forEach(function (s) { o[s.key] = s.value; });

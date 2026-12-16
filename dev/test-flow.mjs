@@ -95,6 +95,17 @@ r = await admin("saveOrder", { order_id: orderId, status: "Sent", notes: "again"
 ok(r.ok && !r.emailed, "saving a sent order again does not email twice");
 ok(sentOrder.lines.length === 1 && sentOrder.lines[0].qty === 1, "the dashboard gets each order's lines for its sales count");
 
+// the sheet must keep text exactly as typed
+ok(/^\d{4}-\d\d-\d\d \d\d:\d\d$/.test(sentOrder.created) && /^\d{4}-\d\d-\d\d \d\d:\d\d$/.test(sentOrder.paid_at), "order dates come back as plain dates, so 'this month' counts them");
+r = await admin("saveOrder", { order_id: orderId, status: "Sent", notes: "=1+1", tracking: "0012345" });
+await admin("saveOrder", { order_id: orderId, status: "Sent", notes: "=1+1" });
+const kept = (await admin("load")).orders.find((o) => o.order_id === orderId);
+ok(kept.tracking === "0012345", "a tracking number keeps its leading zeros, even after a second save");
+ok(kept.notes === "=1+1", "text starting with = is stored as text, not run as a formula");
+r = await post({ action: "checkout", items: [{ id: "fruit-flora-fresh", size: "small", qty: 1 }], customer: { ...customer, first: "=SUM(1)", phone: "0820000000" }, delivery: "courier", address, base });
+const odd = (await admin("load")).orders.find((o) => o.order_id === r.order);
+ok(odd.name.startsWith("=SUM(1)") && odd.phone === "0820000000", "a customer's name and phone number are stored as typed");
+
 // waiting list
 r = await post({ action: "waitlist", email: "wait@example.com", id: "fruit-flora-vintage", size: "large" });
 ok(r.ok && (await admin("load")).waitlist.some((w) => w.email === "wait@example.com"), "waiting-list sign-up lands in the sheet");
