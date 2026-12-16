@@ -4,12 +4,14 @@
 // The wording, prices, stock and settings below are only the STARTING values.
 // Once the Google Sheet is connected, Georgie edits them in the admin portal (site/admin/)
 // and the live site reads them from the sheet. Photos and page structure stay here.
-import { writeFileSync, mkdirSync } from "node:fs";
+import { writeFileSync, mkdirSync, readFileSync, existsSync, unlinkSync } from "node:fs";
 
 const OUT = new URL("./site/", import.meta.url);
 // While Georgia reviews the site, keep search engines out. Set to false when the domain goes live.
 const DRAFT = true;
 const GAS = new URL("./apps-script/", import.meta.url);
+// Pixel sizes of every web photo (written by the photo-resize step), so images reserve the right space.
+const DIMS = JSON.parse(readFileSync(new URL("./photos.json", import.meta.url), "utf8"));
 
 // ================================================================ editable data (starting values)
 const SETTINGS = [
@@ -23,118 +25,191 @@ const SETTINGS = [
 // Text formatting Georgie can use: *word* for italics, an empty line for a new paragraph,
 // {free_from} and {shipping_fee} for the amounts in Settings.
 const WORDS = [
-  ["Home page", "home_headline", "Big headline on the first screen", "Lindy Acton’s paintings, made for your table"],
-  ["Home page", "home_sentence", "Sentence under the headline", "Limited-edition tablecloths printed from her original artworks."],
-  ["Home page", "home_button", "Button on the first screen", "Shop the tablecloths"],
+  ["Home page", "home_sentence", "Sentence under “A Legacy on Linen”", "*Limited edition* tablecloths & napkins with original artwork done by the *late Lindy Acton*"],
+  ["Home page", "home_button", "Button on the first screen", "Shop the limited edition"],
   ["Home page", "table_heading", "Heading above the tablecloths", "Your table"],
   ["Home page", "table_intro", "Line beside that heading", "Three paintings, each printed as a tablecloth in two sizes."],
-  ["Home page", "letter", "Dear Reader letter (an empty line starts a new paragraph)",
-    `This very first launch is inspired by the beginning of Lindy Acton, my mum’s early work as an artist. I fell in love with the lilies when I took a trip to Zimbabwe earlier this year. The painting lives on a gorgeous veranda in the middle of Harare, and has for the last thirty years.
+  ["Home page", "napkins_heading", "Heading above the napkins", "Napkins"],
+  ["Home page", "napkins_intro", "Line beside that heading", "The same three prints, 50cm square, sold as a set of 4."],
+  ["Home page", "why_short", "Wine band: the short version of Why limited edition",
+    `When my mum passed away, I was left with a choice. I could keep the magnificent collection of work she had created tucked away, treasured privately, or I could find a way to share the extraordinary talent, beauty and brilliance that had been placed in my hands.
 
-Watercolours are meant to be kept out of direct sunlight, but this magical painting has held its colour under the African sun since my mum was still known as Cripps, her maiden name. The resilience and timelessness of her work spoke to me.
-
-Now it is with the greatest joy that I get to share everything I love with you.`],
-  ["Home page", "letter_sign", "Signature under the letter", "Georgia"],
+I chose to share it.`],
   ["Home page", "sizes_heading", "Heading of the sizes section", "Two sizes, for four or for ten"],
   ["Home page", "fact1_title", "Bottom of page, first heading", "Free shipping over {free_from}"],
   ["Home page", "fact1_text", "Bottom of page, first text", "Anywhere in South Africa. Below that, courier delivery is {shipping_fee}. Local pick-up is available on request."],
-  ["Home page", "fact2_title", "Bottom of page, second heading", "Small batches"],
-  ["Home page", "fact2_text", "Bottom of page, second text", "When a batch sells out, a waiting list opens for the next drop."],
+  ["Home page", "fact2_title", "Bottom of page, second heading", "Limited edition"],
+  ["Home page", "fact2_text", "Bottom of page, second text", "Every piece comes with a certificate, stamped with our logo and signed by Georgia."],
   ["Home page", "fact3_title", "Bottom of page, third heading", "Cold wash, air dry"],
   ["Home page", "fact3_text", "Bottom of page, third text", "A soft, lightweight poly that lasts. Handle it with care and it will keep its colour."],
-  ["Product pages", "product_intro", "Line under every product name", "Exclusive, original art work done by the late *Lindy Acton*. Limited edition table linen."],
-  ["Product pages", "details", "Details (also used on the home and Limited edition pages)", "All our ranges are printed in small batches. Once the batch is sold out, a waiting list will be made available for the drop of the next batch."],
+  ["Product pages", "product_intro", "Line under every tablecloth name", "Exclusive, original art work done by the *late Lindy Acton*. Limited edition table linen made by *The Watercolourist’s Daughter*."],
+  ["Product pages", "details", "Details, on tablecloth pages", "All our ranges are printed in small batches. Once the batch is sold out, a waiting list will be made available for the drop of the next batch."],
+  ["Product pages", "napkin_details", "Details, on napkin pages", "All the napkins are a generous 50x50cm in size. I love generous!\n\nSold as a set of 4."],
+  ["Product pages", "napkin_about", "Lines under every napkin description", "All the napkins are a generous 50x50cm in size.\n\nSold as a set of 4."],
   ["Product pages", "care", "Care instructions", "This soft, lightweight poly is a durable fabric. To preserve its longevity, always handle with care.\nCold wash & air dry."],
   ["Product pages", "shipping", "Shipping", "Courier delivery in South Africa is {shipping_fee}.\nFree shipping in South Africa if your order is over {free_from}.\nLocal pick-up is available on request."],
-  ["Sizes", "size_small_label", "Smaller size", "1.44m × 2.5m"],
-  ["Sizes", "size_small_seats", "Smaller size seats", "4 to 6 seater"],
-  ["Sizes", "size_large_label", "Larger size", "1.44m × 3m"],
-  ["Sizes", "size_large_seats", "Larger size seats", "8 to 10 seater"],
-  ["Other pages", "tablecloths_intro", "Tablecloths page, intro", "Printed from Lindy Acton’s original paintings, in small batches. Each comes in two sizes."],
-  ["Other pages", "video_note", "Our story page, note on the video", "The film is being edited and will play here."],
-  ["Other pages", "napkins_text", "Napkins page", "Napkins to match each painting are on their way. Until then, the tablecloths are ready to order."],
-  ["Other pages", "limited_text", "Limited edition page, second paragraph", "The first batch is three paintings: Fruit & Flora in its Vintage and White palettes, and Apple Lily."],
-  ["Other pages", "veranda_text", "Her legacy page, beside the painting",
-    "This is the lily painting that has hung on a veranda in Harare for thirty years. It was painted when my mum was still Lindy Cripps, and it has kept its colour under the African sun ever since."],
+  ["Sizes", "size_small_label", "Tablecloth, smaller size", "1.44m × 2.5m"],
+  ["Sizes", "size_small_seats", "Tablecloth, smaller size seats", "4 to 6 seater"],
+  ["Sizes", "size_large_label", "Tablecloth, larger size", "1.44m × 3m"],
+  ["Sizes", "size_large_seats", "Tablecloth, larger size seats", "8 to 10 seater"],
+  ["Sizes", "napkin_size_label", "Napkin size", "50cm x 50cm"],
+  ["Sizes", "napkin_size_note", "Line under the napkin size", "sold as a set of 4 napkins"],
+  ["Other pages", "tablecloths_intro", "Tablecloths page, under “The Table Cloth”",
+    "This tablecloth is designed with the idea in mind that you embrace and indulge in the explosion of colour.\nA beautiful way to step out of your comfort zone. It is more than just a cloth, it is a work of art, it is the foundation of bringing together people you love, creating priceless memories and the beginning of being a part of something truly meaningful."],
+  ["Other pages", "napkins_text", "Napkins page, green band",
+    "The famous saying that dynamite comes in small packages couldn’t be more true for our exquisite napkins. These 3 beauties are the same prints as our *limited edition* tablecloths.\nPerfect to have a matching set or let them hero on their own on a beautiful white tablecloth. I’ll leave the designing to YOU!"],
+  ["Other pages", "why_text", "Why limited edition page (an empty line starts a new paragraph)",
+    `It is no secret that, when an artist passes away, their work often becomes one of the most enduring ways in which they are remembered. Their paintings become a window into who they were, a way of keeping a little piece of them present long after they are gone.
+
+When my mum passed away, I was left with a choice. I could keep the magnificent collection of work she had created tucked away, treasured privately, or I could find a way to share the extraordinary talent, beauty and brilliance that had been placed in my hands.
+
+I chose to share it.
+
+The Watercolourist’s Daughter was born from a deep love, an immense admiration and a devotion to ensuring that the woman behind the paintings is never forgotten. It is my way of giving her work a life beyond the walls of our home, allowing it to find its way into the homes and hearts of others.
+
+When you purchase a piece from The Watercolourist’s Daughter, you are doing more than bringing something beautiful into your home. You are becoming part of the story, and part of the continued legacy of an extraordinary woman.
+
+That is why nothing we create is intended to be mass-produced or endlessly replicated. Each piece is released as a limited work of art, with its own sense of individuality, meaning and permanence.
+
+Much like an original limited-edition print, every piece will carry its own mark of authenticity. Your tablecloth or napkins will come with a certificate, personally stamped with our logo, individually signed by me, Georgia, the founder of The Watercolourist’s Daughter, and accompanied by its own unique story.
+
+Once a tablecloth or napkin has reached the end of its limited release, it will never be reproduced again on tablecloths or napkins.
+
+I want every person who owns a piece to know that they have something more than a beautiful product. They have a small, tangible part of a much bigger story. A piece of a legacy that I hold incredibly close to my heart.
+
+My mum’s life, her talent, her extraordinary eye for detail and the beauty she brought into the world deserve to be celebrated, shared and remembered.
+
+I cannot bring her back, but I can continue to share what she left behind. I can give her work new life, introduce it to people who may never have known her, and ensure that the brilliance of what she created continues to be part of people’s everyday lives.
+
+And perhaps, in doing so, a little more of her will live on in all the homes her art finds its way into.`],
+  ["Other pages", "batch_intro", "Limited edition page, above what is left", "This is what is left of the first release."],
+  ["Other pages", "video_note", "Video page, note under the picture", "The film is being edited and will play here."],
   ["Other pages", "ordering_how", "Ordering page, how ordering works",
     "Choose your painting and size, add it to your bag, and pay on PayFast’s secure page by card or instant EFT. You’ll get an email with your order straight away, and another when it is on its way."],
-  ["Other pages", "batch_intro", "Limited edition page, under the heading",
-    "Each painting is printed in a small run. This is what is left of the first batch."],
   ["Other pages", "thanks_text", "Thank-you page after paying", "Thank you for your order. Your payment is being confirmed, and an email with your order details is on its way."],
 ].map(([page, key, label, text]) => ({ key, page, label, text }));
 
+// kind: "tablecloth" has two sizes (small, large); "napkin" has one (kept in the "small" columns).
 const PRODUCTS = [
   {
-    id: "fruit-flora-vintage", name: "Fruit & Flora", script: "Vintage",
-    price_small: 1899, price_large: 2200, stock_small: "", stock_large: "", visible: "yes",
-    description: "This artwork is a wonderfully rich, abundant celebration of nature, bringing together an extravagant arrangement of fruit, flowers, foliage and berries in a tapestry of colour and intricate detail.\nThe *Vintage* palette is particularly captivating: its rich burgundy and plum set the mood.",
+    id: "fruit-flora-vintage", kind: "tablecloth", name: "Fruit & Flora", script: "Vintage",
+    price_small: 1899, price_large: 2199, stock_small: "", stock_large: "", visible: "yes",
+    description: "This artwork is a wonderfully rich, abundant celebration of nature, bringing together an extravagant arrangement of fruit, flowers, foliage and berries in a tapestry of colour and intricate detail.\nThe Vintage palette is particularly captivating: its rich burgundy and plum set the mood.",
   },
   {
-    id: "fruit-flora-white", name: "Fruit & Flora", script: "White",
-    price_small: 1899, price_large: 2200, stock_small: "", stock_large: "", visible: "yes",
-    description: "The same abundant arrangement of fruit, flowers, foliage and berries, set on a pale ground.\nThe *White* palette is light and fresh, made for long lunches outside.",
+    id: "fruit-flora-fresh", kind: "tablecloth", name: "Fruit & Flora", script: "Fresh",
+    price_small: 1899, price_large: 2199, stock_small: "", stock_large: "", visible: "yes",
+    description: "The same abundant arrangement of fruit, flowers, foliage and berries, set on a white background.\nThe White palette is light and fresh, made for long lunches outside on a beautiful summer’s day.",
   },
   {
-    id: "apple-lily", name: "Apple Lily", script: "",
-    price_small: 1899, price_large: 2200, stock_small: "", stock_large: "", visible: "yes",
-    description: "Pink lilies and ripe red apples painted large, with the loose, bright colour of her early watercolours.",
+    id: "apples-lilies", kind: "tablecloth", name: "Apples & Lilies", script: "",
+    price_small: 1899, price_large: 2199, stock_small: "", stock_large: "", visible: "yes",
+    description: "Pink & white lilies and ripe red apples painted largely with the loose, bright colour of her early-style watercolours.",
+  },
+  {
+    id: "napkins-fruit-flora-vintage", kind: "napkin", name: "Fruit & Flora", script: "Vintage",
+    price_small: 580, price_large: "", stock_small: "", stock_large: "", visible: "yes",
+    description: "Our *Fruit & Flora Vintage* napkin is complimented with a beautiful burnt orange border making it stand out perfectly against our tablecloths.",
+  },
+  {
+    id: "napkins-fruit-flora-fresh", kind: "napkin", name: "Fruit & Flora", script: "Fresh",
+    price_small: 580, price_large: "", stock_small: "", stock_large: "", visible: "yes",
+    description: "Our *Fruit & Flora Fresh* napkin is complimented with a beautiful deep, rich plum border making the centre white pop.",
+  },
+  {
+    id: "napkins-apples-lilies", kind: "napkin", name: "Apples & Lilies", script: "",
+    price_small: 580, price_large: "", stock_small: "", stock_large: "", visible: "yes",
+    description: "The Apples & Lilies napkins are a personal favourite. Their deep richness and bright green border hold their own precious story and really hero your table.",
   },
 ];
+const CLOTHS = PRODUCTS.filter((p) => p.kind === "tablecloth");
+const NAPKINS = PRODUCTS.filter((p) => p.kind === "napkin");
+const sizesOf = (p) => (p.kind === "napkin" ? ["small"] : ["small", "large"]);
+const noun = (p) => (p.kind === "napkin" ? "napkins" : "tablecloth");
 
 const TODO = [
-  { task: "Write the description for Fruit & Flora White", where: "Products", done: "" },
-  { task: "Write the description for Apple Lily", where: "Products", done: "" },
-  { task: "Check the prices for Fruit & Flora White and Apple Lily", where: "Products", done: "" },
-  { task: "Enter how many of each tablecloth you have (leave a box empty if you don’t want it counted)", where: "Products", done: "" },
-  { task: "Write the Napkins page", where: "Words", done: "" },
-  { task: "Write the Limited edition page", where: "Words", done: "" },
+  { task: "Enter how many of each tablecloth and napkin set you have (leave a box empty if you don’t want it counted)", where: "Products", done: "" },
+  { task: "The larger tablecloth is now R2 199, just under the R2 200 free-shipping amount. Change the amount if one large cloth should ship free", where: "Settings", done: "" },
   { task: "Check the courier fee and add the email address for new orders", where: "Settings", done: "" },
-  { task: "Read the delivery and shipping wording and change anything that isn’t right", where: "Words", done: "" },
-  { task: "Check the painting and the words beside it on the Her legacy page", where: "Words", done: "" },
+  { task: "Read the Details wording on tablecloths: it still mentions a next batch, and Why limited edition says a design is never reprinted", where: "Words", done: "" },
+  { task: "Send Matt the video and the original photo of Lindy at college", where: "", done: "" },
 ];
 
 // ================================================================ photos and page structure (Matt edits)
+// Photo ids: p## and s## are the first gallery downloads; a/b/c/d#### are the photographer's
+// SHOT_01/02/03/04 frames. The first photo in each list is the main picture on the product page.
 const PHOTOS = {
   "fruit-flora-vintage": {
-    detail: "d-vintage",
-    cover: "p14",
+    detail: "d-vintage", cover: "p14",
     photos: [
-      ["p22", "The Vintage tablecloth up close: white anemones, oranges and berries on deep plum"],
-      ["p21", "The Vintage tablecloth hung behind a bentwood chair with orange flowers in a silver jug"],
+      ["p12", "Fruit & Flora Vintage hung along a fence beneath tall pine trees"],
       ["p14", "The Vintage tablecloth draped over a wooden fence in a sunny field"],
+      ["p22", "The Vintage tablecloth up close behind a bentwood chair and a jug of orange flowers"],
       ["p15", "The Vintage tablecloth hanging on a fence, its oranges and violets catching the light"],
       ["p25", "The Vintage tablecloth thrown over a bentwood chair beside orange flowers"],
-      ["s04", "An apricot resting on the Vintage print, seen from above"],
+      ["p21", "The Vintage tablecloth hung behind a bentwood chair with orange flowers in a silver jug"],
     ],
     scenes: [["s05", "An apricot on the Vintage cloth, seen from above"], ["s04", "The Vintage print close up, with an apricot"]],
   },
-  "fruit-flora-white": {
-    detail: "d-white",
-    cover: "p04",
+  "fruit-flora-fresh": {
+    detail: "d-white", cover: "p04",
     photos: [
-      ["p05", "The White tablecloth up close: white anemones, plums and berries on a pale ground"],
-      ["p17", "The White tablecloth on a round table set in long grass, a bowl of greens on top"],
-      ["p04", "The White tablecloth draped over a wooden fence under a blue sky"],
-      ["p16", "The White tablecloth on a garden table with its folds spilling onto the grass"],
-      ["p20", "The White tablecloth pooled around a table in the shade"],
-      ["s02", "A loaf wrapped in a White napkin and tied with string, on a wooden board"],
+      ["p02", "Fruit & Flora Fresh hung along a fence beneath tall pine trees"],
+      ["p04", "The Fresh tablecloth draped over a wooden fence under a blue sky"],
+      ["p18", "The Fresh tablecloth on a round table set in long grass, a bowl of greens on top"],
+      ["p05", "The Fresh tablecloth up close: white anemones, plums and berries"],
+      ["p20", "The Fresh tablecloth pooled around a table in the shade"],
+      ["p16", "The Fresh tablecloth on a garden table under dark trees"],
     ],
-    scenes: [["s02", "A loaf wrapped in a White napkin, tied with string, on a wooden board"], ["s15", "Napkins in all three paintings folded on a wooden board"]],
+    scenes: [["s02", "A loaf wrapped in a Fresh napkin, tied with string, on a wooden board"], ["s15", "Napkins in all three paintings folded on a wooden board"]],
   },
-  "apple-lily": {
-    detail: "d-apple-lily",
-    cover: "p09",
+  "apples-lilies": {
+    detail: "d-apple-lily", cover: "p09",
     photos: [
-      ["p10", "The Apple Lily tablecloth up close: pink lilies and red apples on a fence"],
-      ["p11", "Pink lilies on the Apple Lily tablecloth, draped over a fence rail"],
-      ["p09", "The Apple Lily tablecloth hanging on a fence in a green field"],
-      ["p08", "The Apple Lily tablecloth over a fence rail, shadows falling across the grass"],
-      ["p06", "The Apple Lily tablecloth hung along a fence under tall pine trees"],
-      ["p31", "Apple Lily spread on the grass with a basket of berries and a silver jug"],
-      ["p27", "Apple Lily behind a wicker stool with a jug of kale"],
-      ["s10", "Apples and pears on an Apple Lily napkin"],
+      ["p06", "Apples & Lilies hung along a fence beneath tall pine trees"],
+      ["p09", "The Apples & Lilies tablecloth hanging on a fence in a green field"],
+      ["p26", "A jug of kale on a wicker stool against the Apples & Lilies print"],
+      ["p11", "Pink lilies on the Apples & Lilies tablecloth, draped over a fence rail"],
+      ["p31", "Apples & Lilies spread on the grass with a basket of berries and a silver jug"],
+      ["p28", "Apples & Lilies hung behind a wicker stool with a jug of kale"],
     ],
-    scenes: [["s16", "A red pepper on a white plate set on Apple Lily, seen from above"], ["s10", "Apples and pears on an Apple Lily napkin, seen from above"]],
+    scenes: [["s16", "A red pepper on a white plate set on Apples & Lilies, seen from above"], ["s10", "Apples and pears on an Apples & Lilies napkin, seen from above"]],
+  },
+  "napkins-fruit-flora-vintage": {
+    detail: "b0029", cover: "b0047",
+    photos: [
+      ["b0047", "A Fruit & Flora Vintage napkin laid flat, with its burnt orange border"],
+      ["b0029", "A folded Vintage napkin on painted cloth"],
+      ["d0003", "A Vintage napkin pegged to a line against a white wall"],
+      ["d0042", "A Vintage napkin hanging from two pegs"],
+      ["s06", "An apricot resting on the Vintage print"],
+      ["d0041", "Vintage and Fresh napkins draped on a line"],
+      ["d0020", "Three napkins, one in each painting, hanging from a line"],
+    ],
+  },
+  "napkins-fruit-flora-fresh": {
+    detail: "b0026", cover: "b0024",
+    photos: [
+      ["b0024", "A Fruit & Flora Fresh napkin laid flat, with its deep plum border"],
+      ["b0026", "A folded Fresh napkin on painted cloth"],
+      ["d0011", "A Fresh napkin pegged to a line against a white wall"],
+      ["d0044", "A Fresh napkin hanging from two pegs"],
+      ["s01", "A loaf wrapped in a Fresh napkin and tied with string"],
+      ["d0039", "Two napkins draped on a line"],
+      ["s15", "Napkins in all three paintings folded on a wooden board"],
+    ],
+  },
+  "napkins-apples-lilies": {
+    detail: "b0040", cover: "b0045",
+    photos: [
+      ["b0045", "An Apples & Lilies napkin laid flat, with its bright green border"],
+      ["b0040", "A folded Apples & Lilies napkin on painted cloth"],
+      ["d0005", "An Apples & Lilies napkin pegged to a line against a white wall"],
+      ["d0007", "An Apples & Lilies napkin on a line, up close"],
+      ["s03", "A bunch of rosemary tied with an Apples & Lilies napkin"],
+      ["s09", "Apples and pears on an Apples & Lilies napkin, on a wooden board"],
+      ["s13", "Napkins folded on a wooden board beside the cloth"],
+    ],
   },
 };
 
@@ -151,12 +226,16 @@ function fmt(text, block = false) {
   return h.replace(/\n/g, "<br>");
 }
 const w = (key) => `data-w="${key}">${fmt(W[key])}`; // usage: <h1 ${w("x")}</h1>
+const wb = (key) => `data-wb="${key}">${fmt(W[key], true)}`; // paragraphs
 const plain = (p) => `${p.name}${p.script ? " " + p.script : ""}`;
 const lockup = (p) => `${esc(p.name)}${p.script ? ` <span class="lockup-script">${esc(p.script)}</span>` : ""}`;
 const fromPrice = (p) => Math.min(...[p.price_small, p.price_large].filter((n) => n !== "" && n != null));
+const priceLine = (p) => (p.kind === "napkin" ? `Set of 4, ${rand(p.price_small)}` : `From ${rand(fromPrice(p))}`);
 
-const img = (id, alt, { sizes = "100vw", cls = "", eager = false } = {}) =>
-  `<img src="img/w/${id}-1024.jpg" srcset="img/w/${id}-560.jpg 560w, img/w/${id}-1024.jpg 1024w" sizes="${sizes}" width="1024" height="1536" alt="${esc(alt)}"${cls ? ` class="${cls}"` : ""} ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">`;
+const img = (id, alt, { sizes = "100vw", cls = "", eager = false } = {}) => {
+  const [iw, ih] = DIMS[id] || [1024, 1536];
+  return `<img src="img/w/${id}-1024.jpg" srcset="img/w/${id}-560.jpg 560w, img/w/${id}-1024.jpg 1024w" sizes="${sizes}" width="${iw}" height="${ih}" alt="${esc(alt)}"${cls ? ` class="${cls}"` : ""} ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">`;
+};
 const rabbit = () => `<img src="img/rabbit.png" width="240" height="180" alt="">`;
 
 function head(title, desc, extra = "") {
@@ -169,7 +248,7 @@ ${DRAFT ? '<meta name="robots" content="noindex, nofollow">\n' : ""}<title>${esc
 <meta name="description" content="${esc(desc)}">
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(desc)}">
-<meta property="og:image" content="img/w/p21-1024.jpg">
+<meta property="og:image" content="img/w/p16-1024.jpg">
 <meta name="theme-color" content="#4a1420">
 <link rel="icon" href="img/rabbit.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -185,8 +264,8 @@ ${DRAFT ? '<meta name="robots" content="noindex, nofollow">\n' : ""}<title>${esc
 
 const NAV = [
   { href: "index.html", label: "Home page" },
-  { label: "Your table", children: [{ href: "set-the-table.html", label: "Set the table" }, { href: "tablecloths.html", label: "Tablecloths" }, { href: "napkins.html", label: "Napkins" }] },
-  { label: "Our story", children: [{ href: "our-story.html", label: "Her legacy" }, { href: "video.html", label: "Video" }] },
+  { label: "Your table", children: [{ href: "tablecloths.html", label: "Tablecloths" }, { href: "napkins.html", label: "Napkins" }, { href: "set-the-table.html", label: "Set the table" }] },
+  { href: "video.html", label: "The video" },
   { href: "limited-edition.html", label: "Limited edition" },
 ];
 
@@ -195,7 +274,7 @@ function header(current) {
   const menu = NAV.map((n) => !n.children
     ? `<li><a class="menu-top" href="${n.href}"${cur(n.href)}>${n.label}</a></li>`
     : `<li><span class="menu-top">${n.label}</span><ul>${n.children.map((c) => `<li><a href="${c.href}"${cur(c.href)}>${c.label}</a></li>`).join("")}</ul></li>`).join("");
-  const inline = [["tablecloths.html", "Tablecloths"], ["our-story.html", "Our story"], ["limited-edition.html", "Limited edition"]]
+  const inline = [["tablecloths.html", "Tablecloths"], ["napkins.html", "Napkins"], ["limited-edition.html", "Limited edition"]]
     .map(([h, l]) => `<a href="${h}"${cur(h)}>${l}</a>`).join("");
   return `<a class="skip" href="#main">Skip to content</a>
 <div class="preview-flag" data-preview-flag hidden>You’re seeing your preview edits from the admin, on this device only. <a href="admin/index.html">Back to admin</a></div>
@@ -217,9 +296,9 @@ const footer = `<footer class="foot" id="site-footer">
   <div class="container foot-in">
     <a class="foot-mark" href="index.html">${rabbit()}<span>The Watercolourist’s Daughter</span></a>
     <nav class="foot-nav" aria-label="Footer">
-      <div><p class="foot-h">Your table</p><a href="set-the-table.html">Set the table</a><a href="tablecloths.html">Tablecloths</a><a href="napkins.html">Napkins</a></div>
-      <div><p class="foot-h">Our story</p><a href="our-story.html">Her legacy</a><a href="video.html">Video</a></div>
-      <div><p class="foot-h">Ordering</p><a href="limited-edition.html">Limited edition</a><a href="ordering.html">Delivery and care</a></div>
+      <div><p class="foot-h">Your table</p><a href="tablecloths.html">Tablecloths</a><a href="napkins.html">Napkins</a><a href="set-the-table.html">Set the table</a></div>
+      <div><p class="foot-h">The story</p><a href="limited-edition.html">Why limited edition</a><a href="video.html">The video</a></div>
+      <div><p class="foot-h">Ordering</p><a href="ordering.html">Delivery and care</a></div>
     </nav>
     <p class="foot-small">© 2026 The Watercolourist’s Daughter. Paintings by Lindy Acton.</p>
   </div>
@@ -287,43 +366,40 @@ ${footer}
 `);
 }
 
+// A product card that turns over: the styled photo on the front, the painting up close on the back.
 const card = (p, sizes) => {
   const ph = PHOTOS[p.id];
   const alt = ph.photos.find((x) => x[0] === ph.cover)?.[1] ?? plain(p);
-  const close = ph.detail;
+  const label = p.kind === "napkin" ? `${plain(p)} napkins` : plain(p);
   return `
       <li class="flip" data-card="${p.id}">
         <a class="card" href="${p.id}.html">
           <span class="card-img flip-box">
             <span class="flip-inner">
               <span class="flip-face flip-front">${img(ph.cover, alt, { sizes })}<span class="card-flag" data-pf="flag" hidden></span></span>
-              <span class="flip-face flip-back" aria-hidden="true">${img(close, "", { sizes })}
-                <span class="flip-info"><span class="lockup" data-pf="lockup">${lockup(p)}</span><span data-pf="from">From ${rand(fromPrice(p))}</span><span class="flip-cta">See the tablecloth</span></span>
+              <span class="flip-face flip-back" aria-hidden="true">${img(ph.detail, "", { sizes })}
+                <span class="flip-info"><span class="lockup" data-pf="lockup">${lockup(p)}</span><span data-pf="from">${priceLine(p)}</span><span class="flip-cta">See the ${noun(p)}</span></span>
               </span>
             </span>
           </span>
           <h3 class="lockup" data-pf="lockup">${lockup(p)}</h3>
-          <span class="card-price" data-pf="from">From ${rand(fromPrice(p))}</span>
+          <span class="card-price" data-pf="from">${priceLine(p)}</span>
         </a>
-        <button type="button" class="flip-turn" aria-pressed="false" aria-label="Turn ${esc(plain(p))} over to see the painting up close"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"/><path d="M18 3v4h-4M6 21v-4h4"/></svg></button>
+        <button type="button" class="flip-turn" aria-pressed="false" aria-label="Turn ${esc(label)} over for a closer look"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"/><path d="M18 3v4h-4M6 21v-4h4"/></svg></button>
       </li>`;
 };
 const cardList = (list, sizes) => list.map((p) => card(p, sizes)).join("");
 const CARD_SIZES = "(min-width: 60rem) 30vw, (min-width: 40rem) 45vw, 90vw";
 
-// ================================================================ pages
+// ================================================================ home
 page("index.html", {
-  title: "The Watercolourist’s Daughter · Tablecloths from Lindy Acton’s paintings",
-  desc: "Limited-edition tablecloths printed from the original paintings of Lindy Acton, in small batches, from South Africa.",
+  title: "The Watercolourist’s Daughter · A legacy on linen",
+  desc: "Limited edition tablecloths and napkins with original artwork by the late Lindy Acton, from South Africa.",
   body: `
 <section class="hero" aria-labelledby="hero-h">
-  <div class="hero-pics">
-    ${img("p21", "Fruit & Flora Vintage hung behind a bentwood chair with orange flowers in a silver jug", { sizes: "(min-width: 48rem) 34vw, 100vw", eager: true, cls: "hp hp-main" })}
-    ${img("p17", "Fruit & Flora White on a round table set in long grass", { sizes: "34vw", cls: "hp hp-side", eager: true })}
-    ${img("p10", "Apple Lily draped over a fence rail, pink lilies and red apples", { sizes: "34vw", cls: "hp hp-side", eager: true })}
-  </div>
-  <div class="hero-text container">
-    <h1 id="hero-h" ${w("home_headline")}</h1>
+  <figure class="hero-pic">${img("p16", "Fruit & Flora Fresh on a round garden table under dark trees, a bowl of greens on top", { sizes: "(min-width: 60rem) 50vw, 100vw", eager: true })}</figure>
+  <div class="hero-text">
+    <h1 id="hero-h" class="hero-lock"><span class="hero-s">A</span> <span class="hero-l">Legacy <span class="hero-s hero-on">on</span></span> <span class="hero-l">Linen</span></h1>
     <p ${w("home_sentence")}</p>
     <a class="btn btn-light" href="tablecloths.html" ${w("home_button")}</a>
   </div>
@@ -335,19 +411,29 @@ page("index.html", {
       <h2 id="table-h" ${w("table_heading")}</h2>
       <p ${w("table_intro")}</p>
     </div>
-    <ul class="cards">${cardList(PRODUCTS, CARD_SIZES)}
+    <ul class="cards">${cardList(CLOTHS, CARD_SIZES)}
     </ul>
   </div>
 </section>
 
-<section class="letter" aria-labelledby="letter-h">
+<section class="sec sec-tint" aria-labelledby="nap-h">
+  <div class="container">
+    <div class="sec-head">
+      <h2 id="nap-h" ${w("napkins_heading")}</h2>
+      <p ${w("napkins_intro")}</p>
+    </div>
+    <ul class="cards">${cardList(NAPKINS, CARD_SIZES)}
+    </ul>
+  </div>
+</section>
+
+<section class="letter" aria-labelledby="why-h">
   <div class="container letter-in">
-    <figure class="letter-pic" data-reveal>${img("p11", "Pink lilies from the Apple Lily painting, printed on cloth and draped over a fence", { sizes: "(min-width: 60rem) 40vw, 100vw" })}</figure>
+    <figure class="letter-pic" data-reveal>${img("p11", "Pink lilies from the Apples & Lilies painting, printed on cloth and draped over a fence", { sizes: "(min-width: 60rem) 40vw, 100vw" })}</figure>
     <div class="letter-text">
-      <h2 id="letter-h" class="script">Dear Reader,</h2>
-      <div class="letter-body" data-wb="letter">${fmt(W.letter, true)}</div>
-      <p class="sign" ${w("letter_sign")}</p>
-      <a class="link-light" href="our-story.html">Read her legacy</a>
+      <h2 id="why-h" class="why-lock"><span class="script">Why</span> limited edition</h2>
+      <div class="letter-body" ${wb("why_short")}</div>
+      <a class="link-light" href="limited-edition.html">Read the whole story</a>
     </div>
   </div>
 </section>
@@ -357,11 +443,11 @@ page("index.html", {
     <div class="sizes-text">
       <h2 id="sizes-h" ${w("sizes_heading")}</h2>
       <dl class="size-list">
-        ${["small", "large"].map((s) => `<div class="size-row"><dt ${w(`size_${s}_label`)}</dt><dd class="size-seats" ${w(`size_${s}_seats`)}</dd><dd class="size-price" data-size-from="${s}">${rand(PRODUCTS[0][`price_${s}`])}</dd></div>`).join("\n        ")}
+        ${["small", "large"].map((s) => `<div class="size-row"><dt ${w(`size_${s}_label`)}</dt><dd class="size-seats" ${w(`size_${s}_seats`)}</dd><dd class="size-price" data-size-from="${s}">${rand(CLOTHS[0][`price_${s}`])}</dd></div>`).join("\n        ")}
       </dl>
-      <p ${w("details")}</p>
+      <a class="link-quiet" href="set-the-table.html">See them laid on the table</a>
     </div>
-    <figure class="sizes-pic">${img("p18", "Fruit & Flora White laid over a garden table, the cloth falling to the grass", { sizes: "(min-width: 60rem) 40vw, 100vw" })}</figure>
+    <figure class="sizes-pic">${img("p18", "Fruit & Flora Fresh laid over a garden table, the cloth falling to the grass", { sizes: "(min-width: 60rem) 40vw, 100vw" })}</figure>
   </div>
 </section>
 
@@ -376,28 +462,32 @@ page("index.html", {
 `,
 });
 
-const sizeRows = (p) => ["small", "large"].map((s) => `
+// ================================================================ tablecloths
+const sizeRows = (p) => sizesOf(p).map((s) => `
             <div class="rs-row"><dt ${w(`size_${s}_label`)}</dt><dd class="rs-seats" ${w(`size_${s}_seats`)}</dd><dd class="rs-price" data-price-for="${s}">${rand(p[`price_${s}`])}</dd><dd class="rs-avail" data-avail-for="${s}"></dd></div>`).join("");
 
 page("tablecloths.html", {
   title: "Tablecloths · The Watercolourist’s Daughter",
-  desc: "Fruit & Flora Vintage, Fruit & Flora White and Apple Lily: tablecloths printed from Lindy Acton’s paintings.",
+  desc: "Fruit & Flora Vintage, Fruit & Flora Fresh and Apples & Lilies: limited edition tablecloths printed from Lindy Acton’s paintings.",
   body: `
-<section class="sec sec-first" aria-labelledby="tc-h">
+<section class="cloth-intro" aria-labelledby="tc-h">
+  <div class="cloth-panel">
+    <h1 id="tc-h" class="cloth-lock"><span class="script">The</span> Table cloth</h1>
+    <p ${w("tablecloths_intro")}</p>
+    <a class="link-quiet" href="set-the-table.html">Lay them on the table</a>
+  </div>
+</section>
+
+<section class="sec" aria-label="The tablecloths">
   <div class="container">
-    <div class="sec-head">
-      <h1 id="tc-h">Tablecloths</h1>
-      <div class="sec-aside"><p ${w("tablecloths_intro")}</p><a class="link-quiet" href="set-the-table.html">Lay them on the table</a></div>
-    </div>
-    <div class="rows">${PRODUCTS.map((p, i) => {
+    <div class="rows">${CLOTHS.map((p, i) => {
       const ph = PHOTOS[p.id];
       const styled = ph.photos.find((x) => x[0] === ph.cover);
-      const close = [ph.detail, `${plain(p)} up close: the painted detail printed on the cloth`];
       return `
       <article class="row${i % 2 ? " row-flip" : ""}" data-row="${p.id}" aria-labelledby="row-${p.id}">
         <div class="row-pics">
           <a class="row-main" href="${p.id}.html" tabindex="-1" aria-hidden="true">${img(styled[0], "", { sizes: "(min-width: 60rem) 34vw, 70vw" })}</a>
-          <figure class="row-detail">${img(close[0], close[1], { sizes: "(min-width: 60rem) 18vw, 40vw" })}</figure>
+          <figure class="row-detail">${img(ph.detail, `${plain(p)} up close: the painted detail printed on the cloth`, { sizes: "(min-width: 60rem) 18vw, 40vw" })}</figure>
         </div>
         <div class="row-text">
           <h2 id="row-${p.id}" class="lockup" data-pf="lockup">${lockup(p)}</h2>
@@ -413,39 +503,52 @@ page("tablecloths.html", {
 </section>`,
 });
 
+// ================================================================ product pages (tablecloths and napkins)
 for (const p of PRODUCTS) {
   const ph = PHOTOS[p.id];
   const [first] = ph.photos;
-  const thumbs = ph.photos.map(([id, alt], i) => `
-          <li><button type="button" class="thumb" data-thumb="${id}" data-alt="${esc(alt)}" aria-label="Show photo ${i + 1} of ${ph.photos.length}" aria-pressed="${i === 0}"><img src="img/w/${id}-560.jpg" width="560" height="840" alt="" loading="lazy" decoding="async"></button></li>`).join("");
-  const sizeOpts = ["small", "large"].map((s, i) => `
-            <label class="size-opt">
-              <span class="size-opt-price" data-price-for="${s}">${rand(p[`price_${s}`])}</span>
-              <input type="radio" name="size" value="${s}"${i === 0 ? " checked" : ""}>
-              <span class="size-opt-box" ${w(`size_${s}_label`)}</span>
-              <span class="size-opt-seats" ${w(`size_${s}_seats`)}</span>
-            </label>`).join("");
+  const nap = p.kind === "napkin";
+  const pair = PRODUCTS.find((o) => o.id === (nap ? p.id.replace(/^napkins-/, "") : `napkins-${p.id}`));
+  const more = [pair, ...PRODUCTS.filter((o) => o.kind === p.kind && o !== p)].filter(Boolean);
+  const thumbs = ph.photos.map(([id, alt], i) => {
+    const [tw, th] = DIMS[id] || [1024, 1536];
+    return `
+        <li><button type="button" class="thumb" data-thumb="${id}" data-alt="${esc(alt)}" aria-label="Show photo ${i + 1} of ${ph.photos.length}" aria-pressed="${i === 0}"><img src="img/w/${id}-560.jpg" width="560" height="${Math.round(560 * th / tw)}" alt="" loading="lazy" decoding="async"></button></li>`;
+  }).join("");
+  const rows = sizesOf(p).map((s, i) => `
+        <label class="size-row2">
+          <input type="radio" name="size" value="${s}" form="buy-${p.id}"${i === 0 ? " checked" : ""}>
+          <span class="sr-label" ${nap ? w("napkin_size_label") : w(`size_${s}_label`)}</span>
+          <span class="sr-price" data-price-for="${s}">${rand(p[`price_${s}`])}</span>
+          <span class="sr-seats" ${nap ? w("napkin_size_note") : w(`size_${s}_seats`)}</span>
+          <span class="sr-avail" data-avail-for="${s}">Available</span>
+        </label>`).join("");
 
   page(`${p.id}.html`, {
-    title: `${plain(p)} tablecloth · The Watercolourist’s Daughter`,
-    desc: `${plain(p)}: a limited-edition tablecloth printed from an original painting by Lindy Acton.`,
-    current: "tablecloths.html",
+    title: `${plain(p)} ${noun(p)} · The Watercolourist’s Daughter`,
+    desc: nap
+      ? `${plain(p)} napkins: 50cm square, sold as a set of 4, printed from an original painting by Lindy Acton.`
+      : `${plain(p)}: a limited edition tablecloth printed from an original painting by Lindy Acton.`,
+    current: nap ? "napkins.html" : "tablecloths.html",
     cls: "is-product",
     body: `
-<section class="product container" aria-labelledby="p-h">
-  <div class="gallery" data-gallery>
-    <figure class="gallery-main">${img(first[0], first[1], { sizes: "(min-width: 60rem) 52vw, 100vw", eager: true })}</figure>
-    <ul class="thumbs">${thumbs}
-    </ul>
-  </div>
-  <div class="buy" data-product="${p.id}">
+<section class="product container" data-product="${p.id}" data-gallery aria-labelledby="p-h">
+  <div class="p-left">
+  <figure class="gallery-main">${img(first[0], first[1], { sizes: "(min-width: 60rem) 52vw, 100vw", eager: true })}</figure>
+  <div class="p-text">
     <h1 id="p-h" class="lockup" data-pf="lockup">${lockup(p)}</h1>
-    <p class="buy-intro" ${w("product_intro")}</p>
-    <form class="buy-form" data-buy data-id="${p.id}" data-img="img/w/${ph.cover}-560.jpg">
-      <fieldset class="size-pick">
-        <legend class="visually-hidden">Size</legend>${sizeOpts}
-      </fieldset>
-      <p class="stock-msg" data-stock-msg></p>
+    ${nap ? `<p class="p-kind">Napkins</p>` : `<p class="buy-intro" ${w("product_intro")}</p>`}
+    <p class="p-desc" data-pf="description">${fmt(p.description)}</p>
+    ${nap ? `<div class="p-about" ${wb("napkin_about")}</div>` : ""}
+    <fieldset class="size-rows">
+      <legend class="visually-hidden">${nap ? "Size" : "Choose a size"}</legend>${rows}
+    </fieldset>
+    <p class="stock-msg" data-stock-msg></p>
+  </div>
+  </div>
+  <div class="p-right">
+  <div class="p-buy">
+    <form class="buy-form" id="buy-${p.id}" data-buy data-id="${p.id}" data-img="img/w/${ph.cover}-560.jpg">
       <div class="buy-bar" data-buy-bar>
         <div class="qty" role="group" aria-label="Quantity">
           <button type="button" data-qty="-1" aria-label="One fewer">−</button>
@@ -457,7 +560,7 @@ for (const p of PRODUCTS) {
       <p class="buy-msg" data-buy-msg role="status"></p>
     </form>
     <form class="waitlist" data-waitlist hidden novalidate>
-      <p>This size is sold out. Leave your email and we’ll tell you when the next batch arrives.</p>
+      <p>${nap ? "These are sold out." : "This size is sold out."} Leave your email and we’ll tell you if any come back.</p>
       <div class="waitlist-row">
         <label class="visually-hidden" for="wl-${p.id}">Email</label>
         <input id="wl-${p.id}" type="email" name="email" autocomplete="email" placeholder="Your email" required>
@@ -466,102 +569,43 @@ for (const p of PRODUCTS) {
       <p class="buy-msg" data-waitlist-msg role="status"></p>
     </form>
     <div class="info">
-      <details open><summary>Description</summary><p data-pf="description">${fmt(p.description)}</p></details>
-      <details><summary>Details</summary><p ${w("details")}</p></details>
+      <details><summary>Description</summary><p data-pf="description">${fmt(p.description)}</p></details>
+      <details><summary>Details</summary>${nap ? `<div class="info-body" ${wb("napkin_details")}</div>` : `<p ${w("details")}</p>`}</details>
       <details><summary>Care instructions</summary><p ${w("care")}</p></details>
       <details><summary>Shipping</summary><p ${w("shipping")}</p></details>
     </div>
+  </div>
+  <ul class="thumbs">${thumbs}
+  </ul>
   </div>
 </section>
 
 <section class="sec" aria-labelledby="more-h">
   <div class="container">
     <h2 id="more-h" class="sec-title">More for your table</h2>
-    <ul class="cards cards-2">${cardList(PRODUCTS.filter((o) => o !== p), "(min-width: 40rem) 45vw, 90vw")}
+    <ul class="cards">${cardList(more, CARD_SIZES)}
     </ul>
   </div>
 </section>`,
   });
 }
 
-page("our-story.html", {
-  title: "Her legacy · The Watercolourist’s Daughter",
-  desc: "Georgia on her mother, the artist Lindy Acton, and the lily painting that kept its colour on a Harare veranda for thirty years.",
-  body: `
-<section class="story" aria-labelledby="story-h">
-  <figure class="story-pic">${img("p23", "Fruit & Flora Vintage hung in long grass behind a bentwood chair and a jug of orange flowers", { sizes: "(min-width: 60rem) 50vw, 100vw", eager: true })}</figure>
-  <div class="story-text">
-    <h1 id="story-h">Her legacy</h1>
-    <p class="script">Dear Reader,</p>
-    <div class="letter-body" data-wb="letter">${fmt(W.letter, true)}</div>
-    <p class="sign" ${w("letter_sign")}</p>
-  </div>
-</section>
-
-<section class="sec veranda" aria-labelledby="ver-h">
-  <div class="container veranda-in">
-    <figure class="veranda-pic"><img src="img/painting-veranda.jpg" width="589" height="267" alt="Lindy Acton’s watercolour of white lilies and long leaves, with an orange butterfly among them" loading="lazy" decoding="async"></figure>
-    <div class="veranda-text">
-      <h2 id="ver-h">The painting on the veranda</h2>
-      <p ${w("veranda_text")}</p>
-      <a class="link-quiet" href="video.html">Watch the film</a>
-    </div>
-  </div>
-</section>`,
-});
-
-const SHOOT = [
-  ["p02", "Fruit & Flora White hung along a fence rail beneath tall pines"],
-  ["p07", "Apple Lily hung along a fence in a sunny field"],
-  ["p19", "Fruit & Flora White on a garden table beside a stand of trees"],
-  ["p03", "Fruit & Flora White draped over a fence corner"],
-  ["p20", "Fruit & Flora White pooled around a table in the shade"],
-  ["p08", "Apple Lily over a fence rail, shadows on the grass"],
-  ["p29", "Apple Lily behind a wicker stool with a jug of kale"],
-  ["p33", "A basket of berries and a silver jug on Apple Lily"],
-];
-page("video.html", {
-  title: "Video · The Watercolourist’s Daughter",
-  desc: "A film about Lindy Acton’s paintings and the first collection of tablecloths.",
-  current: "video.html",
-  body: `
-<section class="sec sec-first" aria-labelledby="v-h">
-  <div class="container">
-    <h1 id="v-h" class="sec-title">Video</h1>
-    <!-- SLOT: Georgia's film. Swap the figure for <video controls playsinline poster="img/w/p13-1024.jpg" src="video/her-legacy.mp4"></video> once the file is ready. -->
-    <figure class="video-frame">${img("p13", "Fruit & Flora Vintage on a fence under tall pines", { sizes: "100vw", eager: true })}<p class="video-note" ${w("video_note")}</p></figure>
-  </div>
-</section>
-
-<section class="sec shoot" aria-labelledby="shoot-h">
-  <div class="container">
-    <h2 id="shoot-h" class="sec-title">From the shoot</h2>
-    <ul class="mosaic">${SHOOT.map(([id, alt]) => `<li>${img(id, alt, { sizes: "(min-width: 60rem) 30vw, 50vw" })}</li>`).join("")}</ul>
-  </div>
-</section>`,
-});
-
-const waitForm = (id, label) => `
-      <form class="waitlist waitlist-open" data-waitlist-general data-id="${id}" novalidate>
-        <label class="waitlist-label" for="wl-${id}">${label}</label>
-        <div class="waitlist-row">
-          <input id="wl-${id}" type="email" name="email" autocomplete="email" placeholder="Your email" required>
-          <button type="submit" class="btn btn-solid">Keep me posted</button>
-        </div>
-        <p class="buy-msg" data-waitlist-msg role="status"></p>
-      </form>`;
-
+// ================================================================ napkins
 page("napkins.html", {
   title: "Napkins · The Watercolourist’s Daughter",
-  desc: "Napkins printed from Lindy Acton’s paintings, to match the tablecloths.",
+  desc: "Limited edition napkins in the same three prints as the tablecloths: 50cm square, sold as a set of 4.",
   body: `
-<section class="sec sec-first simple" aria-labelledby="n-h">
-  <div class="container simple-in">
-    <div>
-      <h1 id="n-h">Napkins</h1>
-      <p ${w("napkins_text")}</p>${waitForm("napkins", "Leave your email and we’ll tell you the day the napkins arrive.")}
-    </div>
-    <figure>${img("s14", "Napkins in Fruit & Flora and Apple Lily folded on a wooden board", { sizes: "(min-width: 60rem) 40vw, 100vw" })}</figure>
+<section class="nap-hero" aria-labelledby="n-h">
+  <figure class="nap-pic">${img("a0082", "Three hands holding up one napkin in each painting against a white wall", { sizes: "(min-width: 60rem) 60vw, 100vw", eager: true })}</figure>
+  <h1 id="n-h">Napkins</h1>
+  <div class="nap-band"><p ${w("napkins_text")}</p></div>
+</section>
+
+<section class="sec" aria-labelledby="nl-h">
+  <div class="container">
+    <h2 id="nl-h" class="sec-title">The three prints</h2>
+    <ul class="cards">${cardList(NAPKINS, CARD_SIZES)}
+    </ul>
   </div>
 </section>
 
@@ -569,62 +613,90 @@ page("napkins.html", {
   <div class="container">
     <h2 id="nu-h" class="sec-title">Around the table</h2>
     <ul class="mosaic">${[
-      ["s15", "Napkins in all three paintings folded on a board"],
+      ["d0040", "Napkins in all three paintings draped along a line"],
       ["s01", "A loaf wrapped in a napkin and tied with string"],
       ["s03", "A bunch of rosemary tied with a napkin"],
-      ["s08", "Apples and pears on an Apple Lily napkin"],
+      ["s08", "Apples and pears on an Apples & Lilies napkin"],
       ["s13", "Napkins folded on a wooden board beside the cloth"],
-      ["s12", "A pear resting on an Apple Lily napkin"],
+      ["d0020", "Three napkins hanging from a line against a white wall"],
     ].map(([id, alt]) => `<li>${img(id, alt, { sizes: "(min-width: 60rem) 30vw, 50vw" })}</li>`).join("")}</ul>
   </div>
 </section>`,
 });
 
+// ================================================================ why limited edition
+const availTable = (list, caption, cols) => `
+      <table class="batch">
+        <caption class="visually-hidden">${caption}</caption>
+        <thead><tr><th scope="col">${cols[0]}</th>${cols.slice(1).map((c) => `<th scope="col" ${c}</th>`).join("")}</tr></thead>
+        <tbody>${list.map((p) => `
+          <tr data-row="${p.id}"><th scope="row"><a href="${p.id}.html" class="lockup" data-pf="lockup">${lockup(p)}</a></th>${sizesOf(p).map((s) => `<td data-avail-for="${s}">Available</td>`).join("")}</tr>`).join("")}
+        </tbody>
+      </table>`;
+
 page("limited-edition.html", {
-  title: "Limited edition · The Watercolourist’s Daughter",
-  desc: "Every range is printed in small batches. See what is left of the first batch, or join the list for the next.",
+  title: "Why limited edition · The Watercolourist’s Daughter",
+  desc: "Why every tablecloth and napkin is a limited release, signed and certified, and never reprinted.",
   body: `
-<section class="sec sec-first" aria-labelledby="le-h">
+<section class="why" aria-labelledby="le-h">
+  <div class="why-in">
+    <h1 id="le-h" class="why-title"><span class="why-w">Why</span> Limited edition</h1>
+    <div class="why-body" ${wb("why_text")}</div>
+  </div>
+</section>
+
+<section class="sec" aria-labelledby="left-h">
   <div class="container batch-in">
     <div class="batch-text">
-      <h1 id="le-h">Limited edition</h1>
+      <h2 id="left-h" class="sec-title">What is left</h2>
       <p class="batch-intro" ${w("batch_intro")}</p>
-      <table class="batch">
-        <caption class="visually-hidden">What is left of the first batch</caption>
-        <thead><tr><th scope="col">Painting</th><th scope="col" data-w="size_small_label">${fmt(W.size_small_label)}</th><th scope="col" data-w="size_large_label">${fmt(W.size_large_label)}</th></tr></thead>
-        <tbody>${PRODUCTS.map((p) => `
-          <tr data-row="${p.id}"><th scope="row"><a href="${p.id}.html" class="lockup" data-pf="lockup">${lockup(p)}</a></th><td data-avail-for="small">Available</td><td data-avail-for="large">Available</td></tr>`).join("")}
-        </tbody>
-      </table>
-      <p ${w("details")}</p>
-      <p ${w("limited_text")}</p>${waitForm("next-batch", "Join the list for the next batch.")}
+      ${availTable(CLOTHS, "Tablecloths left in the first release", ["Tablecloth", w("size_small_label"), w("size_large_label")])}
+      ${availTable(NAPKINS, "Napkin sets left in the first release", ["Napkins", `>Set of 4`])}
+      <a class="btn btn-solid" href="tablecloths.html">Shop the tablecloths</a>
     </div>
     <figure class="batch-pic">${img("p12", "Fruit & Flora Vintage hung along a fence beneath pine trees", { sizes: "(min-width: 60rem) 40vw, 100vw" })}</figure>
   </div>
 </section>`,
 });
 
+// ================================================================ the video
+page("video.html", {
+  title: "The video · The Watercolourist’s Daughter",
+  desc: "A film about Lindy Acton, her paintings and the linen made from them.",
+  body: `
+<section class="sec sec-first video-page" aria-labelledby="v-h">
+  <div class="container video-in">
+    <h1 id="v-h" class="sec-title">The Video</h1>
+    <!-- SLOT: Georgia's film. Swap the figure for <video controls playsinline poster="img/lindy-at-college.jpg" src="video/the-video.mp4"></video> once the file is ready. -->
+    <figure class="video-portrait"><img src="img/lindy-at-college.jpg" width="463" height="812" alt="Lindy Acton at college, laughing in sunglasses and a hat, in an old photograph" fetchpriority="high" decoding="async"></figure>
+    <p class="video-caption" ${w("video_note")}</p>
+  </div>
+</section>`,
+});
+
+// ================================================================ delivery and care
 page("ordering.html", {
   title: "Delivery and care · The Watercolourist’s Daughter",
-  desc: "How ordering works, delivery across South Africa, local pick-up and caring for your tablecloth.",
+  desc: "How ordering works, delivery across South Africa, local pick-up and caring for your table linen.",
   body: `
 <section class="sec sec-first" aria-labelledby="o-h">
   <div class="container ordering-in">
-    <figure class="ordering-pic">${img("p16", "Fruit & Flora White on a garden table, its folds spilling onto the grass", { sizes: "(min-width: 60rem) 40vw, 100vw" })}</figure>
+    <figure class="ordering-pic">${img("p20", "Fruit & Flora Fresh pooled around a garden table in the shade", { sizes: "(min-width: 60rem) 40vw, 100vw" })}</figure>
     <div class="ordering-text">
       <h1 id="o-h">Delivery and care</h1>
       <section aria-labelledby="o1"><h2 id="o1">How ordering works</h2><p ${w("ordering_how")}</p></section>
       <section aria-labelledby="o2"><h2 id="o2">Delivery</h2><p ${w("shipping")}</p></section>
-      <section aria-labelledby="o3"><h2 id="o3">Caring for your tablecloth</h2><p ${w("care")}</p></section>
-      <section aria-labelledby="o4"><h2 id="o4">Small batches</h2><p ${w("details")}</p><a class="link-quiet" href="limited-edition.html">See what is left of this batch</a></section>
+      <section aria-labelledby="o3"><h2 id="o3">Caring for your linen</h2><p ${w("care")}</p></section>
+      <section aria-labelledby="o4"><h2 id="o4">Limited edition</h2><p ${w("fact2_text")}</p><a class="link-quiet" href="limited-edition.html">Why limited edition</a></section>
     </div>
   </div>
 </section>`,
 });
 
+// ================================================================ set the table
 page("set-the-table.html", {
   title: "Set the table · The Watercolourist’s Daughter",
-  desc: "Lay each of Lindy Acton’s paintings on the table in turn, with what is left of the first batch.",
+  desc: "See each of Lindy Acton’s paintings two ways: as napkins on white linen, then as the whole tablecloth.",
   current: "set-the-table.html",
   cls: "is-table",
   extra: `\n<link rel="stylesheet" href="css/table.css">\n<script src="js/table.js" defer></script>`,
@@ -658,12 +730,13 @@ page("set-the-table.html", {
   <div class="tt-steps" data-steps></div>
   <div class="tt-static container">
     <h2 class="tt-static-intro">Each painting, laid on the table in turn</h2>
-    <ul class="cards">${cardList(PRODUCTS, CARD_SIZES)}
+    <ul class="cards">${cardList(CLOTHS, CARD_SIZES)}
     </ul>
   </div>
 </section>`,
 });
 
+// ================================================================ thank you
 page("thank-you.html", {
   title: "Thank you · The Watercolourist’s Daughter",
   desc: "Your order has been received.",
@@ -682,10 +755,17 @@ page("thank-you.html", {
 </section>`,
 });
 
+// pages Georgia asked to remove, and pages that were renamed
+for (const gone of ["our-story.html", "fruit-flora-white.html", "apple-lily.html"]) {
+  const f = new URL(gone, OUT);
+  if (existsSync(f)) unlinkSync(f);
+}
+
 // ================================================================ data files
-const SEED = { products: PRODUCTS, words: WORDS, settings: SETTINGS, todo: TODO, covers: Object.fromEntries(Object.entries(PHOTOS).map(([id, p]) => [id, p.cover])), details: Object.fromEntries(Object.entries(PHOTOS).map(([id, p]) => [id, p.detail])), scenes: Object.fromEntries(Object.entries(PHOTOS).map(([id, p]) => [id, p.scenes || []])) };
+const pick = (k) => Object.fromEntries(Object.entries(PHOTOS).map(([id, p]) => [id, p[k]]));
+const SEED = { products: PRODUCTS, words: WORDS, settings: SETTINGS, todo: TODO, covers: pick("cover"), details: pick("detail"), scenes: Object.fromEntries(Object.entries(PHOTOS).map(([id, p]) => [id, p.scenes || []])) };
 writeFileSync(new URL("js/shop-data.js", OUT), `// Generated by build.mjs: the starting content. The live site reads the Google Sheet when it is connected.\nwindow.SHOP_SEED = ${JSON.stringify(SEED, null, 1)};\n`);
 mkdirSync(GAS, { recursive: true });
 writeFileSync(new URL("Seed.gs", GAS), `// Generated by build.mjs: the starting rows setup() writes into an empty sheet.\nvar SEED = ${JSON.stringify(SEED, null, 1)};\n`);
 
-console.log("built", ["index", "tablecloths", ...PRODUCTS.map((p) => p.id), "set-the-table", "our-story", "video", "napkins", "limited-edition", "ordering", "thank-you"].join(", "));
+console.log("built", ["index", "tablecloths", "napkins", ...PRODUCTS.map((p) => p.id), "limited-edition", "video", "ordering", "set-the-table", "thank-you"].join(", "));

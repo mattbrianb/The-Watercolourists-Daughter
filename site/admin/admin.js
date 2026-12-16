@@ -18,7 +18,10 @@
     del(k) { try { localStorage.removeItem(k); } catch {} },
   };
   const SIZES = ["small", "large"];
-  const sizeName = (s) => (D?.words.find((w) => w.key === `size_${s}_label`)?.text) || s;
+  const sizesOf = (p) => (p.kind === "napkin" ? ["small"] : SIZES);
+  const word = (k) => D?.words.find((w) => w.key === k)?.text;
+  const sizeName = (p, s) => (p.kind === "napkin" ? word("napkin_size_label") : word(`size_${s}_label`)) || s;
+  const fullName = (p) => `${p.name}${p.script ? " " + p.script : ""}${p.kind === "napkin" ? " napkins" : ""}`;
 
   let D = null; // everything the admin shows
   let password = "";
@@ -37,7 +40,7 @@
   function previewSeed() {
     return {
       products: SEED.products.map((p) => ({
-        id: p.id, name: p.name, script: p.script || "", description: p.description || "",
+        id: p.id, kind: p.kind || "tablecloth", name: p.name, script: p.script || "", description: p.description || "",
         prices: { small: num(p.price_small), large: num(p.price_large) },
         stock: { small: num(p.stock_small), large: num(p.stock_large) }, visible: yes(p.visible),
       })),
@@ -68,7 +71,11 @@
     return n;
   }
   function previewCall(op, x) {
-    const st = ls.get("twd-preview-admin") || previewSeed();
+    let st = ls.get("twd-preview-admin");
+    // a preview saved before the products or wording were restructured is started again
+    const fresh = previewSeed();
+    if (st && (st.products.map((p) => p.id).sort().join() !== fresh.products.map((p) => p.id).sort().join() || !fresh.words.every((w) => st.words.some((x) => x.key === w.key)))) st = null;
+    st = st || fresh;
     try {
       if (op === "load") return { ok: true, ...st };
       if (op === "saveProduct") {
@@ -225,9 +232,9 @@
   function start() {
     const soldOut = [], low = [];
     const lowAt = num(D.settings.find((s) => s.key === "low_stock_at")?.value) || 0;
-    D.products.forEach((p) => SIZES.forEach((s) => {
+    D.products.forEach((p) => sizesOf(p).forEach((s) => {
       const n = p.stock[s];
-      const name = `${p.name}${p.script ? " " + p.script : ""}, ${sizeName(s)}`;
+      const name = `${fullName(p)}, ${sizeName(p, s)}`;
       if (n === 0) soldOut.push(name); else if (n != null && n <= lowAt) low.push(`${name} (${n} left)`);
     }));
     const toSend = D.orders.filter((o) => o.status === "Paid").length;
@@ -276,13 +283,14 @@
   function products() {
     return `
       <h1>Products and stock</h1>
-      <p class="a-hint">Change a name, description, price or stock count, then press <strong>Save</strong> under that product. Leave a stock box empty if you don’t want it counted; set it to 0 to show “sold out” and open the waiting list. Stock goes down by itself when someone pays.</p>
+      <p class="a-hint">Tablecloths first, then the napkin sets. Change a name, description, price or stock count, then press <strong>Save</strong> under that product. Leave a stock box empty if you don’t want it counted; set it to 0 to show “sold out” and open the waiting list. Stock goes down by itself when someone pays.</p>
       ${D.products.map((p) => `
       <form class="a-card a-product" data-product="${esc(p.id)}">
         <div class="a-product-head">
           <img src="../img/w/${esc((SEED.covers || {})[p.id] || "p21")}-560.jpg" alt="" width="96" height="120">
           <div>
             <h2>${esc(p.name)}${p.script ? ` <span class="a-script">${esc(p.script)}</span>` : ""}</h2>
+            <p class="a-hint">${p.kind === "napkin" ? "Napkins, sold as a set of 4" : "Tablecloth"}</p>
             <a class="a-link" href="../${esc(p.id)}.html" target="_blank" rel="noopener">See its page</a>
           </div>
         </div>
@@ -293,14 +301,14 @@
         <label class="a-field"><span>Description</span><textarea name="description" rows="4">${esc(p.description)}</textarea></label>
         <table class="a-sizes">
           <thead><tr><th scope="col">Size</th><th scope="col">Price (rand)</th><th scope="col">In stock</th></tr></thead>
-          <tbody>${SIZES.map((s) => `<tr>
-            <th scope="row">${esc(sizeName(s))}</th>
-            <td><input aria-label="Price for ${esc(sizeName(s))}" name="price_${s}" inputmode="decimal" value="${p.prices[s] ?? ""}"></td>
-            <td><input aria-label="Stock for ${esc(sizeName(s))}" name="stock_${s}" inputmode="numeric" value="${p.stock[s] ?? ""}" placeholder="not counted"></td>
+          <tbody>${sizesOf(p).map((s) => `<tr>
+            <th scope="row">${esc(sizeName(p, s))}</th>
+            <td><input aria-label="Price for ${esc(sizeName(p, s))}" name="price_${s}" inputmode="decimal" value="${p.prices[s] ?? ""}"></td>
+            <td><input aria-label="Stock for ${esc(sizeName(p, s))}" name="stock_${s}" inputmode="numeric" value="${p.stock[s] ?? ""}" placeholder="not counted"></td>
           </tr>`).join("")}</tbody>
         </table>
         <label class="a-check"><input type="checkbox" name="visible"${p.visible ? " checked" : ""}> <span>Show this product on the website</span></label>
-        <div class="a-actions"><button class="a-btn" type="submit">Save ${esc(p.name)}${p.script ? " " + esc(p.script) : ""}</button></div>
+        <div class="a-actions"><button class="a-btn" type="submit">Save ${esc(fullName(p))}</button></div>
       </form>`).join("")}`;
   }
   function wireProducts(panel) {
@@ -308,8 +316,8 @@
       e.preventDefault();
       const product = {
         id: f.dataset.product, name: f.elements.name.value, script: f.elements.script.value, description: f.elements.description.value, visible: f.elements.visible.checked,
-        prices: Object.fromEntries(SIZES.map((s) => [s, f[`price_${s}`].value.trim()])),
-        stock: Object.fromEntries(SIZES.map((s) => [s, f[`stock_${s}`].value.trim()])),
+        prices: Object.fromEntries(SIZES.map((s) => [s, f.elements[`price_${s}`] ? f.elements[`price_${s}`].value.trim() : ""])),
+        stock: Object.fromEntries(SIZES.map((s) => [s, f.elements[`stock_${s}`] ? f.elements[`stock_${s}`].value.trim() : ""])),
       };
       if (await save($('button[type="submit"]', f), "saveProduct", { product })) render();
     }));

@@ -80,31 +80,31 @@ h1, h2, h3 { font-weight: 400; letter-spacing: var(--tracking-display); line-hei
 }
 @media (max-width: 40rem) { .burger { width: 32px; } }
 
-/* ---------------------------------------------------------- hero */
-.hero { position: relative; height: calc(100svh - var(--bar-h)); min-height: 520px; max-height: 1100px; color: var(--color-accent-ink); background: var(--color-accent); }
-.hero-pics { position: absolute; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
-.hp { width: 100%; height: 100%; object-fit: cover; }
-.hp-side { display: none; }
-.hero::after { content: ""; position: absolute; inset: 40% 0 0; background: linear-gradient(to bottom, transparent, var(--color-photo-scrim)); pointer-events: none; }
-.hero-text { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; padding-bottom: clamp(32px, 7vh, 72px); display: grid; justify-items: center; text-align: center; gap: var(--space-md); }
+/* ---------------------------------------------------------- hero: A Legacy on Linen (Georgia's layout) */
+.hero { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); min-height: calc(100svh - var(--bar-h)); max-height: 1100px; background: var(--color-accent); color: var(--color-accent-ink); overflow: hidden; }
+.hero-pic { position: absolute; inset: 0; margin: 0; }
+.hero-pic img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 78%; animation: settle 1600ms var(--ease-out) both; }
+@keyframes settle { from { opacity: 0; transform: scale(1.05); } }
+.hero::after { content: ""; position: absolute; inset: 0 0 40%; background: linear-gradient(to bottom, var(--color-photo-scrim), transparent); pointer-events: none; }
+.hero-text { position: relative; z-index: 1; display: grid; grid-template-rows: auto auto minmax(0, 1fr); justify-items: start; gap: var(--space-md); padding: var(--space-xl) var(--gutter) var(--space-lg); }
 .hero-text > * { animation: rise 800ms var(--ease-out) both; }
 .hero-text > :nth-child(2) { animation-delay: 90ms; }
 .hero-text > :nth-child(3) { animation-delay: 180ms; }
-.hp { animation: settle 1600ms var(--ease-out) both; }
-.hero-pics > .hp-side:nth-of-type(2) { animation-delay: 80ms; }
-.hero-pics > .hp-side:nth-of-type(3) { animation-delay: 160ms; }
-@keyframes settle { from { opacity: 0; transform: scale(1.05); } }
-.hero-pics { overflow: hidden; }
-.hero h1 { color: var(--color-accent-ink); font-size: clamp(2.25rem, 1.4rem + 3.4vw, 4.5rem); text-transform: uppercase; max-width: 15ch; }
-.hero p { font-size: var(--text-lead); max-width: 34ch; }
-.hero .btn { margin-top: var(--space-xs); }
 @keyframes rise { from { opacity: 0; transform: translateY(16px); } }
-@media (min-width: 48rem) {
-  .hero-pics { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2xs); }
-  .hp-side { display: block; }
-  .hp-main { grid-column: 2; grid-row: 1; }
-  .hero-pics > .hp-side:nth-of-type(2) { grid-column: 1; grid-row: 1; }
-  .hero-pics > .hp-side:nth-of-type(3) { grid-column: 3; grid-row: 1; }
+.hero-lock { display: grid; color: var(--color-accent-ink); font-size: clamp(3.25rem, 2rem + 7vw, 6rem); text-transform: uppercase; line-height: 0.98; }
+.hero-l { display: block; }
+.hero-s { font-family: var(--font-outlier); text-transform: none; font-size: 0.9em; line-height: 0.9; }
+.hero-on { font-size: 0.7em; margin-left: -0.05em; }
+.hero p { font-size: clamp(1.25rem, 1rem + 1.1vw, 1.625rem); line-height: 1.3; max-width: 15ch; }
+.hero .btn { align-self: end; justify-self: center; width: min(440px, 100%); min-height: 64px; font-size: var(--text-lg); }
+@media (min-width: 60rem) {
+  .hero { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .hero::after { content: none; }
+  .hero-pic { position: relative; inset: auto; grid-column: 2; grid-row: 1; height: 100%; max-height: calc(100svh - var(--bar-h)); }
+  .hero-pic img { object-position: 50% 60%; }
+  .hero-text { grid-column: 1; grid-row: 1; align-content: center; grid-template-rows: none; gap: var(--space-lg); padding: var(--space-2xl) var(--space-2xl) var(--space-2xl) max(var(--gutter), calc((100vw - var(--container)) / 2 + var(--gutter))); }
+  .hero p { max-width: 24ch; }
+  .hero .btn { align-self: auto; justify-self: start; width: auto; padding-inline: var(--space-2xl); }
 }
 
 /* ---------------------------------------------------------- sections */
@@ -168,32 +168,43 @@ h1, h2, h3 { font-weight: 400; letter-spacing: var(--tracking-display); line-hei
 .facts p { color: var(--color-muted); }
 @media (min-width: 48rem) { .facts { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
-/* ---------------------------------------------------------- product */
+/* ---------------------------------------------------------- product: big picture and words on the left, buying and more pictures on the right */
 .product { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-xl); padding-top: var(--space-xl); padding-bottom: var(--section-gap-s); }
-.gallery-main { margin: 0; aspect-ratio: 4 / 5; overflow: hidden; background: var(--color-paper-2); }
+.p-left, .p-right { display: contents; }
+.gallery-main { order: 1; margin: 0; aspect-ratio: 4 / 5; overflow: hidden; background: var(--color-paper-2); }
 .gallery-main img { width: 100%; height: 100%; object-fit: cover; }
-.thumbs { list-style: none; margin: var(--space-sm) 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(72px, 100%), 1fr)); gap: var(--space-xs); }
+.thumbs { order: 2; list-style: none; margin: calc(var(--space-md) * -1) 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(72px, 100%), 1fr)); gap: var(--space-xs); }
 .thumb { display: block; width: 100%; aspect-ratio: 1; padding: 0; border: 0; background: var(--color-paper-2); cursor: pointer; overflow: hidden; outline: 1px solid transparent; outline-offset: 2px; }
-.thumb img { width: 100%; height: 100%; object-fit: cover; transition: transform var(--dur-long) var(--ease-out), opacity var(--dur-short) var(--ease-out); opacity: 0.78; }
+.thumb img { width: 100%; height: 100%; object-fit: cover; transition: transform var(--dur-long) var(--ease-out), opacity var(--dur-short) var(--ease-out); opacity: 0.82; }
 @media (hover: hover) and (pointer: fine) { .thumb:hover img { transform: scale(1.03); opacity: 1; } }
 .thumb:active { transform: scale(0.96); transition: transform var(--dur-micro) var(--ease-out); }
 .thumb[aria-pressed="true"] { outline-color: var(--color-accent); }
 .thumb[aria-pressed="true"] img { opacity: 1; }
 .thumb:focus-visible { outline: 2px solid var(--color-focus); }
 
-.buy { display: grid; gap: var(--space-lg); align-content: start; }
-.buy h1 { font-size: clamp(2.25rem, 1.6rem + 2vw, 3.25rem); line-height: 1.15; }
-.buy-intro { color: var(--color-muted); font-size: var(--text-lead); }
-.size-pick { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-md); }
-.size-opt { display: grid; gap: var(--space-2xs); cursor: pointer; }
-.size-opt input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-.size-opt-price { font-family: var(--font-display); }
-.size-opt-box { display: inline-flex; align-items: center; min-height: 48px; padding: 0 var(--space-md); border: 1px solid var(--color-rule); font-family: var(--font-display); color: var(--color-ink-2); transition: border-color var(--dur-short) var(--ease-out), background-color var(--dur-short) var(--ease-out); }
-.size-opt:hover .size-opt-box { border-color: var(--color-muted); }
-.size-opt input:checked ~ .size-opt-box { border-color: var(--color-accent); box-shadow: inset 0 0 0 1px var(--color-accent); background: var(--color-paper-2); color: var(--color-ink); }
-.size-opt input:focus-visible ~ .size-opt-box { outline: 2px solid var(--color-focus); outline-offset: 2px; }
-.size-opt-seats { font-style: italic; color: var(--color-muted); font-size: var(--text-sm); }
+.p-text { order: 3; display: grid; gap: var(--space-md); align-content: start; }
+.p-text h1 { font-size: clamp(2.25rem, 1.6rem + 2vw, 3.25rem); line-height: 1.15; }
+.p-kind { color: var(--color-muted); margin-top: calc(var(--space-sm) * -1); }
+.buy-intro, .p-desc { color: var(--color-muted); font-size: var(--text-lead); max-width: 46ch; }
+.p-about { display: grid; gap: var(--space-sm); color: var(--color-muted); font-size: var(--text-lead); }
 
+/* sizes as rows: name, price, seats, what is left */
+.size-rows { border: 0; margin: var(--space-sm) 0 0; padding: 0; display: grid; }
+.size-row2 { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "radio label price" "radio seats avail"; column-gap: var(--space-md); align-items: baseline; padding: var(--space-md) 0; border-top: var(--rule-hair) solid var(--color-rule); cursor: pointer; transition: background-color var(--dur-short) var(--ease-out); }
+.size-row2:last-of-type { border-bottom: var(--rule-hair) solid var(--color-rule); }
+.size-row2 input { grid-area: radio; align-self: center; width: 20px; height: 20px; margin: 0; accent-color: var(--color-accent); }
+.size-row2:only-of-type input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.size-row2:only-of-type { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "label price" "seats avail"; cursor: default; }
+.sr-label { grid-area: label; font-family: var(--font-display); font-size: var(--text-xl); }
+.sr-price { grid-area: price; font-family: var(--font-display); font-size: var(--text-xl); font-variant-numeric: tabular-nums; text-align: right; }
+.sr-seats { grid-area: seats; font-style: italic; color: var(--color-muted); }
+.sr-avail { grid-area: avail; font-style: italic; color: var(--color-muted); text-align: right; }
+@media (hover: hover) and (pointer: fine) { .size-row2:not(:only-of-type):hover { background: var(--color-paper-2); } }
+.size-row2:has(input:checked):not(:only-of-type) .sr-label { color: var(--color-accent); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.25em; }
+.size-row2:has(input:focus-visible) { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.size-row2.is-out .sr-label, .size-row2.is-out .sr-price { color: var(--color-muted); text-decoration: line-through; text-decoration-thickness: 1px; }
+
+.p-buy { order: 4; display: grid; gap: var(--space-md); align-content: start; }
 .buy-bar { display: flex; align-items: stretch; gap: var(--space-md); background: var(--color-accent); padding: var(--space-md); }
 .qty { display: flex; align-items: center; border: 1px solid var(--color-on-accent-2); color: var(--color-accent-ink); }
 .qty button { width: 44px; height: 48px; border: 0; background: transparent; color: var(--color-accent-ink); font-size: 1.25rem; cursor: pointer; transition: background-color var(--dur-micro) var(--ease-out); }
@@ -203,7 +214,8 @@ h1, h2, h3 { font-weight: 400; letter-spacing: var(--tracking-display); line-hei
 .qty input::-webkit-inner-spin-button, .qty input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 .btn-add { flex: 1; background: transparent; color: var(--color-accent-ink); font-size: var(--text-lg); }
 .btn-add:hover { background: var(--color-accent-2); }
-.buy-msg { min-height: 1.5em; color: var(--color-ink-2); font-style: italic; }
+.buy-msg { color: var(--color-ink-2); font-style: italic; }
+.buy-msg:empty { display: none; }
 .buy-msg button { font: inherit; background: none; border: 0; padding: 0; color: var(--color-accent); text-decoration: underline; cursor: pointer; }
 
 .info details { border-bottom: var(--rule-hair) solid var(--color-rule); }
@@ -214,13 +226,19 @@ h1, h2, h3 { font-weight: 400; letter-spacing: var(--tracking-display); line-hei
 .info details[open] summary::after { transform: rotate(45deg); }
 .info summary:hover { color: var(--color-accent); }
 .info details p { color: var(--color-muted); padding-bottom: var(--space-lg); }
+.info-body { display: grid; gap: var(--space-xs); }
+.info-body p:not(:last-child) { padding-bottom: 0; }
 
 @media (max-width: 59.99rem) {
   .buy-bar { position: sticky; bottom: 0; z-index: var(--z-sticky); margin-inline: calc(var(--gutter) * -1); padding-inline: var(--gutter); }
 }
 @media (min-width: 60rem) {
-  .product { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--space-3xl); }
-  .buy { position: sticky; top: calc(var(--bar-h) + var(--space-xl)); }
+  .product { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--space-3xl); align-items: start; }
+  .p-left, .p-right { display: grid; gap: var(--space-xl); align-content: start; }
+  .gallery-main, .thumbs, .p-text, .p-buy { order: 0; }
+  .gallery-main { aspect-ratio: 2 / 3; }
+  .thumbs { margin: 0; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-sm); }
+  .thumb { aspect-ratio: 2 / 3; }
 }
 
 /* ---------------------------------------------------------- story, video, simple */
@@ -450,3 +468,44 @@ body.bag-lock { overflow: hidden; }
 
 .sec-aside { display: grid; gap: var(--space-xs); justify-items: start; }
 @media (min-width: 60rem) { .sec-aside { justify-items: end; text-align: right; } }
+
+/* ---------------------------------------------------------- Georgia's pages: tablecloth intro, napkins, why limited edition, the video */
+.sec-tint { background: var(--color-paper-2); }
+
+/* The Table Cloth: a white panel between two strips of the Vintage painting */
+.cloth-intro { background: var(--color-accent) url("../img/art-vintage.jpg") center top / 440px auto repeat; padding-inline: clamp(36px, 13vw, 240px); }
+.cloth-panel { max-width: 680px; margin-inline: auto; background: var(--color-paper); padding: var(--space-2xl) clamp(20px, 5vw, 56px) var(--space-2xl); display: grid; gap: var(--space-lg); justify-items: center; }
+.cloth-lock { display: grid; justify-items: center; text-align: center; max-width: 6ch; color: var(--color-accent); font-size: clamp(2.75rem, 1.8rem + 4.5vw, 4.75rem); text-transform: uppercase; line-height: 1; }
+.cloth-lock .script { font-size: 0.85em; line-height: 1.1; color: var(--color-accent); }
+.cloth-panel p { font-size: var(--text-lead); line-height: 1.55; color: var(--color-ink-2); max-width: 44ch; }
+
+/* Napkins: the three hands, the title over the wall, the green band */
+.nap-hero { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); }
+.nap-pic { margin: 0; aspect-ratio: 4 / 5; overflow: hidden; background: var(--color-paper-2); }
+.nap-pic img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; }
+.nap-hero h1 { position: absolute; top: clamp(20px, 5vw, 64px); left: 0; right: 0; text-align: center; color: var(--color-accent); font-size: clamp(2.5rem, 1.4rem + 6vw, 5.5rem); text-transform: uppercase; line-height: 1; }
+.nap-band { background: var(--color-forest); color: var(--color-accent-ink); padding: var(--space-2xl) var(--gutter); display: grid; align-content: center; }
+.nap-band p { font-size: var(--text-lead); line-height: 1.6; max-width: 46ch; margin-inline: auto; }
+@media (min-width: 60rem) {
+  .nap-hero { grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); }
+  .nap-hero h1 { right: 45.45%; }
+  .nap-pic { aspect-ratio: auto; max-height: calc(100svh - var(--bar-h)); }
+  .nap-band { padding: var(--space-3xl); }
+}
+
+/* Why limited edition */
+.why { background: var(--color-accent); color: var(--color-accent-ink); padding-block: var(--section-gap-s); }
+.why-in { max-width: 780px; margin-inline: auto; padding-inline: var(--gutter); display: grid; gap: var(--space-2xl); }
+.why-title { display: grid; justify-items: center; text-align: center; color: var(--color-accent-ink); font-size: clamp(2rem, 1.3rem + 3.6vw, 4rem); text-transform: uppercase; line-height: 1.05; }
+.why-w { font-size: 1.7em; text-transform: none; line-height: 1; }
+.why-body { display: grid; gap: var(--space-md); font-size: var(--text-lead); line-height: 1.65; }
+.why-body p { max-width: none; }
+.letter .why-lock { display: grid; color: var(--color-accent-ink); font-size: clamp(1.75rem, 1.3rem + 2vw, 2.75rem); text-transform: uppercase; line-height: 1.1; }
+.letter .why-lock .script { color: var(--color-gold); font-size: 1.9em; line-height: 0.9; }
+
+/* The video */
+.video-in { display: grid; justify-items: center; gap: var(--space-lg); }
+.video-in .sec-title { margin-bottom: 0; text-transform: none; font-size: clamp(2.75rem, 2rem + 4vw, 4.5rem); }
+.video-portrait { margin: 0; width: min(460px, 100%); background: var(--color-paper-2); }
+.video-portrait img { width: 100%; }
+.video-caption { color: var(--color-muted); font-style: italic; }

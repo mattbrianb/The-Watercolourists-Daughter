@@ -3,56 +3,89 @@ window.SHOP_SEED = {
  "products": [
   {
    "id": "fruit-flora-vintage",
+   "kind": "tablecloth",
    "name": "Fruit & Flora",
    "script": "Vintage",
    "price_small": 1899,
-   "price_large": 2200,
+   "price_large": 2199,
    "stock_small": "",
    "stock_large": "",
    "visible": "yes",
-   "description": "This artwork is a wonderfully rich, abundant celebration of nature, bringing together an extravagant arrangement of fruit, flowers, foliage and berries in a tapestry of colour and intricate detail.\nThe *Vintage* palette is particularly captivating: its rich burgundy and plum set the mood."
+   "description": "This artwork is a wonderfully rich, abundant celebration of nature, bringing together an extravagant arrangement of fruit, flowers, foliage and berries in a tapestry of colour and intricate detail.\nThe Vintage palette is particularly captivating: its rich burgundy and plum set the mood."
   },
   {
-   "id": "fruit-flora-white",
+   "id": "fruit-flora-fresh",
+   "kind": "tablecloth",
    "name": "Fruit & Flora",
-   "script": "White",
+   "script": "Fresh",
    "price_small": 1899,
-   "price_large": 2200,
+   "price_large": 2199,
    "stock_small": "",
    "stock_large": "",
    "visible": "yes",
-   "description": "The same abundant arrangement of fruit, flowers, foliage and berries, set on a pale ground.\nThe *White* palette is light and fresh, made for long lunches outside."
+   "description": "The same abundant arrangement of fruit, flowers, foliage and berries, set on a white background.\nThe White palette is light and fresh, made for long lunches outside on a beautiful summer’s day."
   },
   {
-   "id": "apple-lily",
-   "name": "Apple Lily",
+   "id": "apples-lilies",
+   "kind": "tablecloth",
+   "name": "Apples & Lilies",
    "script": "",
    "price_small": 1899,
-   "price_large": 2200,
+   "price_large": 2199,
    "stock_small": "",
    "stock_large": "",
    "visible": "yes",
-   "description": "Pink lilies and ripe red apples painted large, with the loose, bright colour of her early watercolours."
+   "description": "Pink & white lilies and ripe red apples painted largely with the loose, bright colour of her early-style watercolours."
+  },
+  {
+   "id": "napkins-fruit-flora-vintage",
+   "kind": "napkin",
+   "name": "Fruit & Flora",
+   "script": "Vintage",
+   "price_small": 580,
+   "price_large": "",
+   "stock_small": "",
+   "stock_large": "",
+   "visible": "yes",
+   "description": "Our *Fruit & Flora Vintage* napkin is complimented with a beautiful burnt orange border making it stand out perfectly against our tablecloths."
+  },
+  {
+   "id": "napkins-fruit-flora-fresh",
+   "kind": "napkin",
+   "name": "Fruit & Flora",
+   "script": "Fresh",
+   "price_small": 580,
+   "price_large": "",
+   "stock_small": "",
+   "stock_large": "",
+   "visible": "yes",
+   "description": "Our *Fruit & Flora Fresh* napkin is complimented with a beautiful deep, rich plum border making the centre white pop."
+  },
+  {
+   "id": "napkins-apples-lilies",
+   "kind": "napkin",
+   "name": "Apples & Lilies",
+   "script": "",
+   "price_small": 580,
+   "price_large": "",
+   "stock_small": "",
+   "stock_large": "",
+   "visible": "yes",
+   "description": "The Apples & Lilies napkins are a personal favourite. Their deep richness and bright green border hold their own precious story and really hero your table."
   }
  ],
  "words": [
   {
-   "key": "home_headline",
-   "page": "Home page",
-   "label": "Big headline on the first screen",
-   "text": "Lindy Acton’s paintings, made for your table"
-  },
-  {
    "key": "home_sentence",
    "page": "Home page",
-   "label": "Sentence under the headline",
-   "text": "Limited-edition tablecloths printed from her original artworks."
+   "label": "Sentence under “A Legacy on Linen”",
+   "text": "*Limited edition* tablecloths & napkins with original artwork done by the *late Lindy Acton*"
   },
   {
    "key": "home_button",
    "page": "Home page",
    "label": "Button on the first screen",
-   "text": "Shop the tablecloths"
+   "text": "Shop the limited edition"
   },
   {
    "key": "table_heading",
@@ -67,16 +100,22 @@ window.SHOP_SEED = {
    "text": "Three paintings, each printed as a tablecloth in two sizes."
   },
   {
-   "key": "letter",
+   "key": "napkins_heading",
    "page": "Home page",
-   "label": "Dear Reader letter (an empty line starts a new paragraph)",
-   "text": "This very first launch is inspired by the beginning of Lindy Acton, my mum’s early work as an artist. I fell in love with the lilies when I took a trip to Zimbabwe earlier this year. The painting lives on a gorgeous veranda in the middle of Harare, and has for the last thirty years.\n\nWatercolours are meant to be kept out of direct sunlight, but this magical painting has held its colour under the African sun since my mum was still known as Cripps, her maiden name. The resilience and timelessness of her work spoke to me.\n\nNow it is with the greatest joy that I get to share everything I love with you."
+   "label": "Heading above the napkins",
+   "text": "Napkins"
   },
   {
-   "key": "letter_sign",
+   "key": "napkins_intro",
    "page": "Home page",
-   "label": "Signature under the letter",
-   "text": "Georgia"
+   "label": "Line beside that heading",
+   "text": "The same three prints, 50cm square, sold as a set of 4."
+  },
+  {
+   "key": "why_short",
+   "page": "Home page",
+   "label": "Wine band: the short version of Why limited edition",
+   "text": "When my mum passed away, I was left with a choice. I could keep the magnificent collection of work she had created tucked away, treasured privately, or I could find a way to share the extraordinary talent, beauty and brilliance that had been placed in my hands.\n\nI chose to share it."
   },
   {
    "key": "sizes_heading",
@@ -100,13 +139,13 @@ window.SHOP_SEED = {
    "key": "fact2_title",
    "page": "Home page",
    "label": "Bottom of page, second heading",
-   "text": "Small batches"
+   "text": "Limited edition"
   },
   {
    "key": "fact2_text",
    "page": "Home page",
    "label": "Bottom of page, second text",
-   "text": "When a batch sells out, a waiting list opens for the next drop."
+   "text": "Every piece comes with a certificate, stamped with our logo and signed by Georgia."
   },
   {
    "key": "fact3_title",
@@ -123,14 +162,26 @@ window.SHOP_SEED = {
   {
    "key": "product_intro",
    "page": "Product pages",
-   "label": "Line under every product name",
-   "text": "Exclusive, original art work done by the late *Lindy Acton*. Limited edition table linen."
+   "label": "Line under every tablecloth name",
+   "text": "Exclusive, original art work done by the *late Lindy Acton*. Limited edition table linen made by *The Watercolourist’s Daughter*."
   },
   {
    "key": "details",
    "page": "Product pages",
-   "label": "Details (also used on the home and Limited edition pages)",
+   "label": "Details, on tablecloth pages",
    "text": "All our ranges are printed in small batches. Once the batch is sold out, a waiting list will be made available for the drop of the next batch."
+  },
+  {
+   "key": "napkin_details",
+   "page": "Product pages",
+   "label": "Details, on napkin pages",
+   "text": "All the napkins are a generous 50x50cm in size. I love generous!\n\nSold as a set of 4."
+  },
+  {
+   "key": "napkin_about",
+   "page": "Product pages",
+   "label": "Lines under every napkin description",
+   "text": "All the napkins are a generous 50x50cm in size.\n\nSold as a set of 4."
   },
   {
    "key": "care",
@@ -147,68 +198,74 @@ window.SHOP_SEED = {
   {
    "key": "size_small_label",
    "page": "Sizes",
-   "label": "Smaller size",
+   "label": "Tablecloth, smaller size",
    "text": "1.44m × 2.5m"
   },
   {
    "key": "size_small_seats",
    "page": "Sizes",
-   "label": "Smaller size seats",
+   "label": "Tablecloth, smaller size seats",
    "text": "4 to 6 seater"
   },
   {
    "key": "size_large_label",
    "page": "Sizes",
-   "label": "Larger size",
+   "label": "Tablecloth, larger size",
    "text": "1.44m × 3m"
   },
   {
    "key": "size_large_seats",
    "page": "Sizes",
-   "label": "Larger size seats",
+   "label": "Tablecloth, larger size seats",
    "text": "8 to 10 seater"
+  },
+  {
+   "key": "napkin_size_label",
+   "page": "Sizes",
+   "label": "Napkin size",
+   "text": "50cm x 50cm"
+  },
+  {
+   "key": "napkin_size_note",
+   "page": "Sizes",
+   "label": "Line under the napkin size",
+   "text": "sold as a set of 4 napkins"
   },
   {
    "key": "tablecloths_intro",
    "page": "Other pages",
-   "label": "Tablecloths page, intro",
-   "text": "Printed from Lindy Acton’s original paintings, in small batches. Each comes in two sizes."
-  },
-  {
-   "key": "video_note",
-   "page": "Other pages",
-   "label": "Our story page, note on the video",
-   "text": "The film is being edited and will play here."
+   "label": "Tablecloths page, under “The Table Cloth”",
+   "text": "This tablecloth is designed with the idea in mind that you embrace and indulge in the explosion of colour.\nA beautiful way to step out of your comfort zone. It is more than just a cloth, it is a work of art, it is the foundation of bringing together people you love, creating priceless memories and the beginning of being a part of something truly meaningful."
   },
   {
    "key": "napkins_text",
    "page": "Other pages",
-   "label": "Napkins page",
-   "text": "Napkins to match each painting are on their way. Until then, the tablecloths are ready to order."
+   "label": "Napkins page, green band",
+   "text": "The famous saying that dynamite comes in small packages couldn’t be more true for our exquisite napkins. These 3 beauties are the same prints as our *limited edition* tablecloths.\nPerfect to have a matching set or let them hero on their own on a beautiful white tablecloth. I’ll leave the designing to YOU!"
   },
   {
-   "key": "limited_text",
+   "key": "why_text",
    "page": "Other pages",
-   "label": "Limited edition page, second paragraph",
-   "text": "The first batch is three paintings: Fruit & Flora in its Vintage and White palettes, and Apple Lily."
+   "label": "Why limited edition page (an empty line starts a new paragraph)",
+   "text": "It is no secret that, when an artist passes away, their work often becomes one of the most enduring ways in which they are remembered. Their paintings become a window into who they were, a way of keeping a little piece of them present long after they are gone.\n\nWhen my mum passed away, I was left with a choice. I could keep the magnificent collection of work she had created tucked away, treasured privately, or I could find a way to share the extraordinary talent, beauty and brilliance that had been placed in my hands.\n\nI chose to share it.\n\nThe Watercolourist’s Daughter was born from a deep love, an immense admiration and a devotion to ensuring that the woman behind the paintings is never forgotten. It is my way of giving her work a life beyond the walls of our home, allowing it to find its way into the homes and hearts of others.\n\nWhen you purchase a piece from The Watercolourist’s Daughter, you are doing more than bringing something beautiful into your home. You are becoming part of the story, and part of the continued legacy of an extraordinary woman.\n\nThat is why nothing we create is intended to be mass-produced or endlessly replicated. Each piece is released as a limited work of art, with its own sense of individuality, meaning and permanence.\n\nMuch like an original limited-edition print, every piece will carry its own mark of authenticity. Your tablecloth or napkins will come with a certificate, personally stamped with our logo, individually signed by me, Georgia, the founder of The Watercolourist’s Daughter, and accompanied by its own unique story.\n\nOnce a tablecloth or napkin has reached the end of its limited release, it will never be reproduced again on tablecloths or napkins.\n\nI want every person who owns a piece to know that they have something more than a beautiful product. They have a small, tangible part of a much bigger story. A piece of a legacy that I hold incredibly close to my heart.\n\nMy mum’s life, her talent, her extraordinary eye for detail and the beauty she brought into the world deserve to be celebrated, shared and remembered.\n\nI cannot bring her back, but I can continue to share what she left behind. I can give her work new life, introduce it to people who may never have known her, and ensure that the brilliance of what she created continues to be part of people’s everyday lives.\n\nAnd perhaps, in doing so, a little more of her will live on in all the homes her art finds its way into."
   },
   {
-   "key": "veranda_text",
+   "key": "batch_intro",
    "page": "Other pages",
-   "label": "Her legacy page, beside the painting",
-   "text": "This is the lily painting that has hung on a veranda in Harare for thirty years. It was painted when my mum was still Lindy Cripps, and it has kept its colour under the African sun ever since."
+   "label": "Limited edition page, above what is left",
+   "text": "This is what is left of the first release."
+  },
+  {
+   "key": "video_note",
+   "page": "Other pages",
+   "label": "Video page, note under the picture",
+   "text": "The film is being edited and will play here."
   },
   {
    "key": "ordering_how",
    "page": "Other pages",
    "label": "Ordering page, how ordering works",
    "text": "Choose your painting and size, add it to your bag, and pay on PayFast’s secure page by card or instant EFT. You’ll get an email with your order straight away, and another when it is on its way."
-  },
-  {
-   "key": "batch_intro",
-   "page": "Other pages",
-   "label": "Limited edition page, under the heading",
-   "text": "Each painting is printed in a small run. This is what is left of the first batch."
   },
   {
    "key": "thanks_text",
@@ -246,33 +303,13 @@ window.SHOP_SEED = {
  ],
  "todo": [
   {
-   "task": "Write the description for Fruit & Flora White",
+   "task": "Enter how many of each tablecloth and napkin set you have (leave a box empty if you don’t want it counted)",
    "where": "Products",
    "done": ""
   },
   {
-   "task": "Write the description for Apple Lily",
-   "where": "Products",
-   "done": ""
-  },
-  {
-   "task": "Check the prices for Fruit & Flora White and Apple Lily",
-   "where": "Products",
-   "done": ""
-  },
-  {
-   "task": "Enter how many of each tablecloth you have (leave a box empty if you don’t want it counted)",
-   "where": "Products",
-   "done": ""
-  },
-  {
-   "task": "Write the Napkins page",
-   "where": "Words",
-   "done": ""
-  },
-  {
-   "task": "Write the Limited edition page",
-   "where": "Words",
+   "task": "The larger tablecloth is now R2 199, just under the R2 200 free-shipping amount. Change the amount if one large cloth should ship free",
+   "where": "Settings",
    "done": ""
   },
   {
@@ -281,25 +318,31 @@ window.SHOP_SEED = {
    "done": ""
   },
   {
-   "task": "Read the delivery and shipping wording and change anything that isn’t right",
+   "task": "Read the Details wording on tablecloths: it still mentions a next batch, and Why limited edition says a design is never reprinted",
    "where": "Words",
    "done": ""
   },
   {
-   "task": "Check the painting and the words beside it on the Her legacy page",
-   "where": "Words",
+   "task": "Send Matt the video and the original photo of Lindy at college",
+   "where": "",
    "done": ""
   }
  ],
  "covers": {
   "fruit-flora-vintage": "p14",
-  "fruit-flora-white": "p04",
-  "apple-lily": "p09"
+  "fruit-flora-fresh": "p04",
+  "apples-lilies": "p09",
+  "napkins-fruit-flora-vintage": "b0047",
+  "napkins-fruit-flora-fresh": "b0024",
+  "napkins-apples-lilies": "b0045"
  },
  "details": {
   "fruit-flora-vintage": "d-vintage",
-  "fruit-flora-white": "d-white",
-  "apple-lily": "d-apple-lily"
+  "fruit-flora-fresh": "d-white",
+  "apples-lilies": "d-apple-lily",
+  "napkins-fruit-flora-vintage": "b0029",
+  "napkins-fruit-flora-fresh": "b0026",
+  "napkins-apples-lilies": "b0040"
  },
  "scenes": {
   "fruit-flora-vintage": [
@@ -312,25 +355,28 @@ window.SHOP_SEED = {
     "The Vintage print close up, with an apricot"
    ]
   ],
-  "fruit-flora-white": [
+  "fruit-flora-fresh": [
    [
     "s02",
-    "A loaf wrapped in a White napkin, tied with string, on a wooden board"
+    "A loaf wrapped in a Fresh napkin, tied with string, on a wooden board"
    ],
    [
     "s15",
     "Napkins in all three paintings folded on a wooden board"
    ]
   ],
-  "apple-lily": [
+  "apples-lilies": [
    [
     "s16",
-    "A red pepper on a white plate set on Apple Lily, seen from above"
+    "A red pepper on a white plate set on Apples & Lilies, seen from above"
    ],
    [
     "s10",
-    "Apples and pears on an Apple Lily napkin, seen from above"
+    "Apples and pears on an Apples & Lilies napkin, seen from above"
    ]
-  ]
+  ],
+  "napkins-fruit-flora-vintage": [],
+  "napkins-fruit-flora-fresh": [],
+  "napkins-apples-lilies": []
  }
 };

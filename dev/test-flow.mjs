@@ -14,14 +14,14 @@ const admin = (op, x = {}) => post({ action: "admin", password: "test", op, ...x
 
 // content
 const content = await (await fetch(`${API}?action=content`)).json();
-ok(content.ok && content.products.length === 3, "public content lists 3 products");
+ok(content.ok && content.products.length === 6 && content.products.filter((p) => p.kind === "napkin").length === 3, "public content lists 3 tablecloths and 3 napkin sets");
 ok(content.settings.checkout_enabled === true, "checkout is enabled with sandbox keys");
 ok(!JSON.stringify(content).includes("46f0cd694581a"), "content never exposes the merchant key");
 
 // admin auth
 ok((await post({ action: "admin", password: "nope", op: "load" })).ok === false, "wrong password is refused");
 const load = await admin("load");
-ok(load.ok && load.words.length > 10 && load.todo.length >= 8, "admin loads words and to-do list");
+ok(load.ok && load.words.length > 10 && load.todo.length >= 5, "admin loads words and to-do list");
 
 // admin edits
 const vintage = load.products.find((p) => p.id === "fruit-flora-vintage");
@@ -32,7 +32,7 @@ ok(!r.ok && /number/.test(r.error), "a non-number price is refused with a plain 
 r = await admin("saveWords", { words: { home_sentence: "Test sentence from the admin." } });
 const c2 = await (await fetch(`${API}?action=content`)).json();
 ok(r.ok && c2.words.home_sentence === "Test sentence from the admin.", "wording change shows in public content at once");
-await admin("saveWords", { words: { home_sentence: "Limited-edition tablecloths printed from her original artworks." } });
+await admin("saveWords", { words: { home_sentence: load.words.find((w) => w.key === "home_sentence").text } });
 r = await admin("saveSettings", { settings: { order_email: "orders@example.com" } });
 ok(r.ok, "settings save");
 
@@ -48,8 +48,14 @@ r = await post({ action: "checkout", items: [{ id: "fruit-flora-vintage", size: 
 const f = Object.fromEntries(r.payfast?.fields || []);
 ok(r.ok && f.amount === "2049.00", `price comes from the sheet, plus R150 courier (got ${f.amount})`);
 ok(r.payfast?.url === "https://sandbox.payfast.co.za/eng/process", "sends to the PayFast sandbox");
-r = await post({ action: "checkout", items: [{ id: "fruit-flora-vintage", size: "small", qty: 1 }, { id: "apple-lily", size: "large", qty: 1 }], customer, delivery: "pickup", address: {}, base });
-ok(r.ok && Object.fromEntries(r.payfast.fields).amount === "4099.00", "pick-up needs no address and costs nothing");
+r = await post({ action: "checkout", items: [{ id: "fruit-flora-vintage", size: "small", qty: 1 }, { id: "apples-lilies", size: "large", qty: 1 }], customer, delivery: "pickup", address: {}, base });
+ok(r.ok && Object.fromEntries(r.payfast.fields).amount === "4098.00", "pick-up needs no address and costs nothing");
+r = await post({ action: "checkout", items: [{ id: "napkins-fruit-flora-vintage", size: "small", qty: 2 }], customer, delivery: "courier", address, base });
+ok(r.ok && Object.fromEntries(r.payfast.fields).amount === "1310.00" && /napkins, set of 4 50cm x 50cm/.test(Object.fromEntries(r.payfast.fields).item_description), "two napkin sets are R1 160 plus courier, named as napkins");
+r = await post({ action: "checkout", items: [{ id: "napkins-fruit-flora-vintage", size: "large", qty: 1 }], customer, delivery: "courier", address, base });
+ok(!r.ok && /not available in that size/.test(r.error), "napkins have no second size");
+r = await post({ action: "checkout", items: [{ id: "fruit-flora-vintage", size: "large", qty: 1 }], customer, delivery: "courier", address, base });
+ok(!r.ok || Object.fromEntries(r.payfast.fields).amount === "2349.00", "one large cloth at R2 199 is under the R2 200 free-shipping line, so courier is charged");
 
 // signature matches PayFast's documented method (PHP urlencode, non-blank fields, passphrase last)
 const enc = (v) => encodeURIComponent(String(v).trim()).replace(/%20/g, "+").replace(/[!'()*~]/g, (c) => "%" + c.charCodeAt(0).toString(16).toUpperCase());

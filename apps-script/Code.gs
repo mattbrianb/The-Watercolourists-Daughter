@@ -16,7 +16,7 @@
 
 var TZ = 'Africa/Johannesburg';
 var HEAD = {
-  'Products': ['id', 'name', 'script', 'description', 'price_small', 'price_large', 'stock_small', 'stock_large', 'visible'],
+  'Products': ['id', 'kind', 'name', 'script', 'description', 'price_small', 'price_large', 'stock_small', 'stock_large', 'visible'],
   'Words': ['key', 'page', 'label', 'text'],
   'Settings': ['key', 'label', 'value'],
   'Orders': ['order_id', 'created', 'status', 'first_name', 'last_name', 'email', 'phone', 'delivery', 'address', 'items', 'subtotal', 'shipping', 'total', 'payfast_payment_id', 'paid_at', 'notes', 'items_json'],
@@ -96,7 +96,7 @@ function publicContent_() {
 
 function productOut_(p) {
   return {
-    id: String(p.id), name: String(p.name), script: String(p.script || ''), description: String(p.description || ''),
+    id: String(p.id), kind: String(p.kind || 'tablecloth'), name: String(p.name), script: String(p.script || ''), description: String(p.description || ''),
     prices: { small: num_(p.price_small), large: num_(p.price_large) },
     stock: { small: num_(p.stock_small), large: num_(p.stock_large) },
     visible: yes_(p.visible)
@@ -121,13 +121,13 @@ function checkout_(b) {
       if (!p || !p.visible) return { ok: false, error: 'One of the items in your bag is no longer available.' };
       if (SIZES.indexOf(size) < 0 || !(qty >= 1 && qty <= 10)) return { ok: false, error: 'Please check the sizes and quantities in your bag.' };
       var price = p.prices[size];
-      if (price == null) return { ok: false, error: p.name + ' is not available in that size.' };
+      if (price == null) return { ok: false, error: itemName_(p) + ' is not available in that size.' };
       var stock = p.stock[size];
       if (stock != null && qty > stock) {
-        return { ok: false, error: stock === 0 ? itemName_(p) + ' (' + sizeLabel_(size) + ') has just sold out.' : 'Only ' + stock + ' of ' + itemName_(p) + ' (' + sizeLabel_(size) + ') left.' };
+        return { ok: false, error: stock === 0 ? itemName_(p) + ' (' + sizeLabel_(size, p.kind) + ') has just sold out.' : 'Only ' + stock + ' of ' + itemName_(p) + ' (' + sizeLabel_(size, p.kind) + ') left.' };
       }
       subtotal += price * qty;
-      lines.push({ id: p.id, name: itemName_(p), size: size, label: sizeLabel_(size), qty: qty, price: price });
+      lines.push({ id: p.id, name: itemName_(p), size: size, label: sizeLabel_(size, p.kind), qty: qty, price: price });
     }
 
     var delivery = b.delivery === 'pickup' && yes_(s.pickup_enabled) ? 'pickup' : 'courier';
@@ -266,13 +266,14 @@ function waitlist_(b) {
   var email = clean_(b.email, 120);
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { ok: false, error: 'Please check your email address.' };
   var open = { 'napkins': 'Napkins', 'next-batch': 'The next batch' };
-  var name = open[b.id];
+  var name = open[b.id], kind = '';
   if (!name) {
     var p = table_('Products').filter(function (r) { return r.id === b.id; })[0];
     if (!p) return { ok: false, error: 'That product could not be found.' };
     name = itemName_(productOut_(p));
+    kind = String(p.kind || 'tablecloth');
   }
-  append_('Waiting list', { created: now_(), email: email, product: name, size: b.size ? sizeLabel_(String(b.size)) : '', notified: '' });
+  append_('Waiting list', { created: now_(), email: email, product: name, size: b.size ? sizeLabel_(String(b.size), kind) : '', notified: '' });
   return { ok: true };
 }
 
@@ -430,8 +431,10 @@ function blankOrNum_(v, what, whole) {
   if (isNaN(n) || n < 0 || (whole && n % 1)) throw new Error(what + ' must be a number (or left empty).');
   return n;
 }
-function itemName_(p) { return p.name + (p.script ? ' ' + p.script : ''); }
-function sizeLabel_(size) {
-  var w = table_('Words').filter(function (x) { return x.key === 'size_' + size + '_label'; })[0];
+function itemName_(p) { return p.name + (p.script ? ' ' + p.script : '') + (p.kind === 'napkin' ? ' napkins, set of 4' : ''); }
+// Napkins have one size, kept in the "small" columns, with its own label.
+function sizeLabel_(size, kind) {
+  var key = kind === 'napkin' ? 'napkin_size_label' : 'size_' + size + '_label';
+  var w = table_('Words').filter(function (x) { return x.key === key; })[0];
   return w ? String(w.text) : size;
 }

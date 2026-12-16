@@ -29,8 +29,8 @@
   const COURSES = ["To begin", "To follow", "To finish", "And after that", "And then"];
   const LOOK = {
     "fruit-flora-vintage": { mood: "night", lit: "yes", centre: "painting", tint: "var(--color-tint-vintage)" },
-    "fruit-flora-white": { mood: "day", lit: "no", centre: "greens", tint: "var(--color-tint-white)" },
-    "apple-lily": { mood: "dusk", lit: "yes", centre: "apples", tint: "var(--color-tint-lily)" },
+    "fruit-flora-fresh": { mood: "day", lit: "no", centre: "greens", tint: "var(--color-tint-white)" },
+    "apples-lilies": { mood: "dusk", lit: "yes", centre: "apples", tint: "var(--color-tint-lily)" },
   };
   const look = (p) => (p && LOOK[p.id]) || (p ? { mood: "night", lit: "yes", centre: "painting", tint: "var(--color-gold)" } : { mood: "day", lit: "no", centre: "none", tint: "var(--color-silver)" });
 
@@ -61,7 +61,8 @@
     const next = C.products.map((p) => `${p.id}:${p.stock.small}:${p.stock.large}:${p.prices.small}:${p.prices.large}:${p.visible}`).join(",");
     if (next === key) return;
     key = next;
-    products = C.products.filter((p) => p.visible && Object.keys(p.prices).some((s) => p.prices[s] != null && p.stock[s] !== 0));
+    // the tablecloths in stock set the courses; each one's napkins are the matching "napkins-" product
+    products = C.products.filter((p) => p.kind !== "napkin" && p.visible && Object.keys(p.prices).some((s) => p.prices[s] != null && p.stock[s] !== 0));
 
     clothsEl.innerHTML = "";
     cloths = products.map((p) => {
@@ -96,7 +97,9 @@
     }
     if (ch.kind === "napkins") {
       const p = products[ch.i];
-      return `<p class="tt-course">${COURSES[Math.min(ch.i, COURSES.length - 1)]}</p><h2 class="lockup">${T.lockup(p)}</h2><p>As napkins, on a plain white linen cloth.</p><a class="link-quiet" href="napkins.html">Hear when the napkins arrive</a>`;
+      const n = C.products.find((x) => x.id === `napkins-${p.id}` && x.visible && x.prices.small != null);
+      const line = n ? `As napkins, on a plain white linen cloth. A set of 4 is ${T.rand(n.prices.small)}.` : "As napkins, on a plain white linen cloth.";
+      return `<p class="tt-course">${COURSES[Math.min(ch.i, COURSES.length - 1)]}</p><h2 class="lockup">${T.lockup(p)}</h2><p>${line}</p><a class="link-quiet" href="${n ? `${n.id}.html` : "napkins.html"}">See the napkins</a>`;
     }
     if (ch.kind === "cloth") {
       const p = products[ch.i];
@@ -106,7 +109,7 @@
       }).join("");
       return `<p class="tt-course">And as the tablecloth</p><h2 class="lockup">${T.lockup(p)}</h2><dl class="tt-sizes">${sizes}</dl><a class="btn btn-solid" href="${p.id}.html">Choose your size</a>`;
     }
-    const gone = C.products.filter((p) => p.visible && !products.includes(p));
+    const gone = C.products.filter((p) => p.kind !== "napkin" && p.visible && !products.includes(p));
     return `<p class="tt-course">The table is set</p><h2>Which one is yours?</h2><div class="tt-links">${products.map((p) => `<a href="${p.id}.html">${T.lockup(p)}</a>`).join("")}</div>${gone.length ? `<p>Sold out for now: ${gone.map((p) => T.lockup(p)).join(", ")}. <a href="limited-edition.html">Join the list</a>.</p>` : ""}`;
   }
 

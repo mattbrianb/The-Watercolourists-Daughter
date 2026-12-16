@@ -21,7 +21,7 @@
     return {
       words: Object.fromEntries((seed.words || []).map((w) => [w.key, w.text])),
       products: (seed.products || []).map((p) => ({
-        id: p.id, name: p.name, script: p.script || "", description: p.description || "",
+        id: p.id, kind: p.kind || "tablecloth", name: p.name, script: p.script || "", description: p.description || "",
         prices: { small: num(p.price_small), large: num(p.price_large) },
         stock: { small: num(p.stock_small), large: num(p.stock_large) },
         visible: yes(p.visible),
@@ -44,7 +44,9 @@
   const lockup = (p) => `${esc(p.name)}${p.script ? ` <span class="lockup-script">${esc(p.script)}</span>` : ""}`;
   const prices = (p) => Object.values(p.prices).filter((n) => n != null);
   const soldOut = (p) => Object.keys(p.prices).every((s) => p.prices[s] == null || p.stock[s] === 0);
-  const sizeLabel = (s) => C.words[`size_${s}_label`] || s;
+  const isNapkin = (p) => !!p && p.kind === "napkin";
+  const sizeLabel = (p, s) => (isNapkin(p) ? C.words.napkin_size_label : C.words[`size_${s}_label`]) || s;
+  const priceLine = (p) => { const ps = prices(p); return !ps.length ? "" : isNapkin(p) ? `Set of 4, ${rand(Math.min(...ps))}` : `From ${rand(Math.min(...ps))}`; };
   // What a size's stock means to a shopper.
   function avail(p, s) {
     const st = p.stock[s];
@@ -62,8 +64,7 @@
       if (!p) return;
       li.hidden = !p.visible;
       $$('[data-pf="lockup"]', li).forEach((el) => { el.innerHTML = lockup(p); });
-      const ps = prices(p);
-      $$('[data-pf="from"]', li).forEach((el) => { el.textContent = ps.length ? `From ${rand(Math.min(...ps))}` : ""; });
+      $$('[data-pf="from"]', li).forEach((el) => { el.textContent = priceLine(p); });
       const flag = $('[data-pf="flag"]', li);
       flag.hidden = !soldOut(p);
       flag.textContent = "Sold out";
@@ -84,24 +85,36 @@
       });
     });
     $$("[data-size-from]").forEach((el) => {
-      const ps = C.products.filter((p) => p.visible).map((p) => p.prices[el.dataset.sizeFrom]).filter((n) => n != null);
+      const ps = C.products.filter((p) => p.visible && !isNapkin(p)).map((p) => p.prices[el.dataset.sizeFrom]).filter((n) => n != null);
       if (ps.length) el.textContent = rand(Math.min(...ps));
     });
     $$("[data-product]").forEach((box) => {
       const p = product(box.dataset.product);
       if (!p) return;
-      $('[data-pf="lockup"]', box).innerHTML = lockup(p);
-      $('[data-pf="description"]', box).innerHTML = fmt(p.description);
+      $$('[data-pf="lockup"]', box).forEach((el) => { el.innerHTML = lockup(p); });
+      $$('[data-pf="description"]', box).forEach((el) => { el.innerHTML = fmt(p.description); });
       $$("[data-price-for]", box).forEach((el) => { const n = p.prices[el.dataset.priceFor]; el.textContent = n == null ? "Not available" : rand(n); });
+      $$("[data-avail-for]", box).forEach((el) => {
+        const [text, cls] = avail(p, el.dataset.availFor);
+        el.textContent = text;
+        el.className = el.className.replace(/\bis-(out|low)\b/g, "").trim();
+        if (cls) el.classList.add(cls);
+      });
       updateStock(box);
     });
     renderBag();
-    window.TWD = { content: C, avail, lockup, rand, fmt };
+    window.TWD = { content: C, avail, lockup, rand, fmt, sizeLabel, isNapkin };
     document.dispatchEvent(new CustomEvent("twd:content"));
   }
 
   async function loadContent() {
-    const preview = !API && store.get("twd-preview");
+    let preview = !API && store.get("twd-preview");
+    if (preview) {
+      const want = C.products.map((p) => p.id).sort().join();
+      const have = (preview.products || []).map((p) => p.id).sort().join();
+      const words = Object.keys(C.words).every((k) => k in (preview.words || {}));
+      if (want !== have || !words) { store.del("twd-preview"); store.del("twd-preview-admin"); preview = null; }
+    }
     if (preview) {
       C = preview;
       const flag = $("[data-preview-flag]");
@@ -149,22 +162,23 @@
     const msg = $("[data-stock-msg]", box);
     const bar = $("[data-buy-bar]", box);
     if (!p || !form) return;
-    $$('input[name="size"]', form).forEach((r) => {
+    $$('input[name="size"]', box).forEach((r) => {
       const out = p.prices[r.value] == null || p.stock[r.value] === 0;
-      r.closest(".size-opt").classList.toggle("is-out", out);
+      r.closest(".size-row2").classList.toggle("is-out", out);
     });
-    const size = $('input[name="size"]:checked', form).value;
+    const size = $('input[name="size"]:checked', box).value;
     const st = p.stock[size];
     const qty = $('input[name="qty"]', form);
     qty.max = st == null ? 10 : Math.max(1, Math.min(10, st));
     if (!p.visible || p.prices[size] == null) {
       bar.hidden = true; wl.hidden = true;
       msg.textContent = !p.visible ? "This design isn’t available right now." : "This size isn’t available.";
+      msg.className = "stock-msg";
     } else if (st === 0) {
       bar.hidden = true; wl.hidden = false; msg.textContent = "";
     } else {
       bar.hidden = false; wl.hidden = true;
-      msg.textContent = st != null && st <= C.settings.low_stock_at ? `Only ${st} left in this size.` : "";
+      msg.textContent = st != null && st <= C.settings.low_stock_at ? (isNapkin(p) ? `Only ${st} sets left.` : `Only ${st} left in this size.`) : "";
     }
   }
 
@@ -172,14 +186,14 @@
     const form = $("[data-buy]", box);
     const qty = $('input[name="qty"]', form);
     const msg = $("[data-buy-msg]", form);
-    $$('input[name="size"]', form).forEach((r) => r.addEventListener("change", () => { updateStock(box); qty.value = 1; msg.textContent = ""; }));
+    $$('input[name="size"]', box).forEach((r) => r.addEventListener("change", () => { updateStock(box); qty.value = 1; msg.textContent = ""; }));
     $$("[data-qty]", form).forEach((b) => b.addEventListener("click", () => {
       qty.value = Math.max(1, Math.min(Number(qty.max) || 10, (Number(qty.value) || 1) + Number(b.dataset.qty)));
     }));
     form.addEventListener("submit", (e) => {
       e.preventDefault();
       const p = product(form.dataset.id);
-      const size = $('input[name="size"]:checked', form).value;
+      const size = $('input[name="size"]:checked', box).value;
       const st = p.stock[size];
       const items = bagRead();
       const key = `${p.id}-${size}`;
@@ -206,7 +220,7 @@
       if (!API) { out.textContent = "The waiting list starts once the shop is connected."; return; }
       out.textContent = "Adding you…";
       try {
-        const r = await post({ action: "waitlist", email, id: box.dataset.product, size: $('input[name="size"]:checked', form).value });
+        const r = await post({ action: "waitlist", email, id: box.dataset.product, size: $('input[name="size"]:checked', box).value });
         out.textContent = r.ok ? "You’re on the list. We’ll email you when it’s back." : r.error;
         if (r.ok) wl.reset();
       } catch { out.textContent = "That didn’t go through. Please try again."; }
@@ -267,7 +281,7 @@
       li.className = "bag-item";
       const name = l.p ? `${l.p.name}${l.p.script ? " " + l.p.script : ""}` : "This item";
       li.innerHTML = `<img src="${esc(l.img)}" alt="" width="72" height="90">
-        <div><h3>${esc(name)}</h3><p>${l.ok ? esc(sizeLabel(l.size)) : "No longer available"}</p>
+        <div><h3>${esc(name)}</h3><p>${l.ok ? esc(isNapkin(l.p) ? `Napkins, set of 4, ${sizeLabel(l.p, l.size)}` : sizeLabel(l.p, l.size)) : "No longer available"}</p>
           <div class="bag-row"><button type="button" data-d="-1" aria-label="One fewer">−</button><span>${l.qty}</span><button type="button" data-d="1" aria-label="One more">+</button><button type="button" class="bag-remove" data-rm>Remove</button></div>
         </div>
         <span class="bag-price">${l.ok ? rand(l.price * l.qty) : ""}</span>`;
