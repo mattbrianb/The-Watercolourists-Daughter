@@ -476,10 +476,11 @@ body.bag-lock { overflow: hidden; }
 /* ---------------------------------------------------------- Georgia's pages: tablecloth intro, napkins, why limited edition, the video */
 .sec-tint { background: var(--color-paper-2); }
 
-/* The Table Cloth: a white panel over one photo of the Vintage print, so no joins show at the sides.
-   Swap cloth-sides.jpg for Georgia's full artwork when it arrives. */
+/* The Table Cloth: a white panel over Georgia's Vintage painting. On wide screens each side gets its own copy,
+   near its real size so it stays sharp; the panel covers the middle, where the two would meet. */
 .cloth-intro { background: var(--color-accent) url("../img/cloth-sides.jpg") center / cover no-repeat; padding-inline: clamp(36px, 13vw, 240px); }
-.cloth-panel { max-width: 680px; margin-inline: auto; background: var(--color-paper); padding: var(--space-2xl) clamp(20px, 5vw, 56px) var(--space-2xl); display: grid; gap: var(--space-lg); justify-items: center; }
+@media (min-width: 60rem) { .cloth-intro { background-image: url("../img/cloth-sides.jpg"), url("../img/cloth-sides.jpg"); background-position: left center, right center; background-size: 50% auto; } }
+.cloth-panel { box-shadow: 0 1px 0 var(--color-paper); max-width: 680px; margin-inline: auto; background: var(--color-paper); padding: var(--space-2xl) clamp(20px, 5vw, 56px) var(--space-2xl); display: grid; gap: var(--space-lg); justify-items: center; }
 .cloth-lock { display: grid; justify-items: center; text-align: center; max-width: 6ch; color: var(--color-accent); font-size: clamp(2.75rem, 1.8rem + 4.5vw, 4.75rem); text-transform: uppercase; line-height: 1; }
 .cloth-lock .script { font-size: 0.85em; line-height: 1.1; color: var(--color-accent); }
 .cloth-panel p { font-size: var(--text-lead); line-height: 1.55; color: var(--color-ink-2); max-width: 44ch; }
