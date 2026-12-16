@@ -39,9 +39,12 @@
 <section class="sec sec-first video-page" aria-labelledby="v-h">
   <div class="container video-in">
     <h1 id="v-h" class="sec-title">The Video</h1>
-    <!-- SLOT: Georgia's film. Swap the figure for <video controls playsinline poster="img/lindy-at-college.jpg" src="video/the-video.mp4"></video> once the file is ready. -->
-    <figure class="video-portrait"><img src="img/lindy-at-college.jpg" width="463" height="812" alt="Lindy Acton at college, laughing in sunglasses and a hat, in an old photograph" fetchpriority="high" decoding="async"></figure>
-    <p class="video-caption" data-w="video_note">The film is being edited and will play here.</p>
+    <!-- Georgia's film, taken from her reel (the words are part of the picture). To replace it, swap site/video/the-video.mp4. -->
+    <figure class="video-portrait"><video controls playsinline preload="metadata" poster="img/lindy-at-college.jpg" width="720" height="1280" aria-label="A film about Lindy Acton, told in old family photographs with captions">
+      <source src="video/the-video.mp4" type="video/mp4">
+      <a href="video/the-video.mp4">Watch the film</a>
+    </video></figure>
+    <p class="video-caption" data-w="video_note">Welcome to the beginning of The Watercolourist’s Daughter.</p>
   </div>
 </section>
 </main>

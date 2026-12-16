@@ -258,8 +258,8 @@ window.SHOP_SEED = {
   {
    "key": "video_note",
    "page": "Other pages",
-   "label": "Video page, note under the picture",
-   "text": "The film is being edited and will play here."
+   "label": "Video page, line under the film",
+   "text": "Welcome to the beginning of The Watercolourist’s Daughter."
   },
   {
    "key": "ordering_how",
@@ -320,11 +320,6 @@ window.SHOP_SEED = {
   {
    "task": "Read the Details wording on tablecloths: it still mentions a next batch, and Why limited edition says a design is never reprinted",
    "where": "Words",
-   "done": ""
-  },
-  {
-   "task": "Send Matt the video and the original photo of Lindy at college",
-   "where": "",
    "done": ""
   }
  ],

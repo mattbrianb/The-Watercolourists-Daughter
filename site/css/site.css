@@ -507,5 +507,5 @@ body.bag-lock { overflow: hidden; }
 .video-in { display: grid; justify-items: center; gap: var(--space-lg); }
 .video-in .sec-title { margin-bottom: 0; text-transform: none; font-size: clamp(2.75rem, 2rem + 4vw, 4.5rem); }
 .video-portrait { margin: 0; width: min(460px, 100%); background: var(--color-paper-2); }
-.video-portrait img { width: 100%; }
+.video-portrait video { display: block; width: 100%; height: auto; aspect-ratio: 9 / 16; background: var(--color-ink); }
 .video-caption { color: var(--color-muted); font-style: italic; }

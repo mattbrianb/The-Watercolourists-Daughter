@@ -83,7 +83,7 @@ I cannot bring her back, but I can continue to share what she left behind. I can
 
 And perhaps, in doing so, a little more of her will live on in all the homes her art finds its way into.`],
   ["Other pages", "batch_intro", "Limited edition page, above what is left", "This is what is left of the first release."],
-  ["Other pages", "video_note", "Video page, note under the picture", "The film is being edited and will play here."],
+  ["Other pages", "video_note", "Video page, line under the film", "Welcome to the beginning of The Watercolourist’s Daughter."],
   ["Other pages", "ordering_how", "Ordering page, how ordering works",
     "Choose your painting and size, add it to your bag, and pay on PayFast’s secure page by card or instant EFT. You’ll get an email with your order straight away, and another when it is on its way."],
   ["Other pages", "thanks_text", "Thank-you page after paying", "Thank you for your order. Your payment is being confirmed, and an email with your order details is on its way."],
@@ -132,7 +132,6 @@ const TODO = [
   { task: "The larger tablecloth is now R2 199, just under the R2 200 free-shipping amount. Change the amount if one large cloth should ship free", where: "Settings", done: "" },
   { task: "Check the courier fee and add the email address for new orders", where: "Settings", done: "" },
   { task: "Read the Details wording on tablecloths: it still mentions a next batch, and Why limited edition says a design is never reprinted", where: "Words", done: "" },
-  { task: "Send Matt the video and the original photo of Lindy at college", where: "", done: "" },
 ];
 
 // ================================================================ photos and page structure (Matt edits)
@@ -667,8 +666,11 @@ page("video.html", {
 <section class="sec sec-first video-page" aria-labelledby="v-h">
   <div class="container video-in">
     <h1 id="v-h" class="sec-title">The Video</h1>
-    <!-- SLOT: Georgia's film. Swap the figure for <video controls playsinline poster="img/lindy-at-college.jpg" src="video/the-video.mp4"></video> once the file is ready. -->
-    <figure class="video-portrait"><img src="img/lindy-at-college.jpg" width="463" height="812" alt="Lindy Acton at college, laughing in sunglasses and a hat, in an old photograph" fetchpriority="high" decoding="async"></figure>
+    <!-- Georgia's film, taken from her reel (the words are part of the picture). To replace it, swap site/video/the-video.mp4. -->
+    <figure class="video-portrait"><video controls playsinline preload="metadata" poster="img/lindy-at-college.jpg" width="720" height="1280" aria-label="A film about Lindy Acton, told in old family photographs with captions">
+      <source src="video/the-video.mp4" type="video/mp4">
+      <a href="video/the-video.mp4">Watch the film</a>
+    </video></figure>
     <p class="video-caption" ${w("video_note")}</p>
   </div>
 </section>`,
