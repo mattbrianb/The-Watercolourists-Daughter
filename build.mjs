@@ -147,6 +147,7 @@ const PHOTOS = {
       ["p15", "The Vintage tablecloth hanging on a fence, its oranges and violets catching the light"],
       ["p25", "The Vintage tablecloth thrown over a bentwood chair beside orange flowers"],
       ["p21", "The Vintage tablecloth hung behind a bentwood chair with orange flowers in a silver jug"],
+      ["s05", "An apricot resting on the Vintage cloth, seen from above"],
     ],
     scenes: [["s05", "An apricot on the Vintage cloth, seen from above"], ["s04", "The Vintage print close up, with an apricot"]],
   },
@@ -159,6 +160,7 @@ const PHOTOS = {
       ["p05", "The Fresh tablecloth up close: white anemones, plums and berries"],
       ["p20", "The Fresh tablecloth pooled around a table in the shade"],
       ["p16", "The Fresh tablecloth on a garden table under dark trees"],
+      ["s02", "A loaf wrapped in a Fresh napkin on a wooden board, the cloth beneath"],
     ],
     scenes: [["s02", "A loaf wrapped in a Fresh napkin, tied with string, on a wooden board"], ["s15", "Napkins in all three paintings folded on a wooden board"]],
   },
@@ -171,6 +173,7 @@ const PHOTOS = {
       ["p11", "Pink lilies on the Apples & Lilies tablecloth, draped over a fence rail"],
       ["p31", "Apples & Lilies spread on the grass with a basket of berries and a silver jug"],
       ["p28", "Apples & Lilies hung behind a wicker stool with a jug of kale"],
+      ["s16", "A red pepper on a white plate set on Apples & Lilies, seen from above"],
     ],
     scenes: [["s16", "A red pepper on a white plate set on Apples & Lilies, seen from above"], ["s10", "Apples and pears on an Apples & Lilies napkin, seen from above"]],
   },
@@ -183,7 +186,6 @@ const PHOTOS = {
       ["d0042", "A Vintage napkin hanging from two pegs"],
       ["s06", "An apricot resting on the Vintage print"],
       ["d0041", "Vintage and Fresh napkins draped on a line"],
-      ["d0020", "Three napkins, one in each painting, hanging from a line"],
     ],
   },
   "napkins-fruit-flora-fresh": {
@@ -195,7 +197,6 @@ const PHOTOS = {
       ["d0044", "A Fresh napkin hanging from two pegs"],
       ["s01", "A loaf wrapped in a Fresh napkin and tied with string"],
       ["d0039", "Two napkins draped on a line"],
-      ["s15", "Napkins in all three paintings folded on a wooden board"],
     ],
   },
   "napkins-apples-lilies": {
@@ -207,7 +208,6 @@ const PHOTOS = {
       ["d0007", "An Apples & Lilies napkin on a line, up close"],
       ["s03", "A bunch of rosemary tied with an Apples & Lilies napkin"],
       ["s09", "Apples and pears on an Apples & Lilies napkin, on a wooden board"],
-      ["s13", "Napkins folded on a wooden board beside the cloth"],
     ],
   },
 };

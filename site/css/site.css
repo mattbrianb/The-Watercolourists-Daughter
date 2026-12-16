@@ -239,6 +239,8 @@ h1, h2, h3 { font-weight: 400; letter-spacing: var(--tracking-display); line-hei
   .gallery-main { aspect-ratio: 2 / 3; }
   .thumbs { margin: 0; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-sm); }
   .thumb { aspect-ratio: 2 / 3; }
+  .thumbs li:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .thumbs li:last-child:nth-child(odd) .thumb { aspect-ratio: 16 / 9; }
 }
 
 /* ---------------------------------------------------------- story, video, simple */
@@ -292,6 +294,8 @@ h1, h2, h3 { font-weight: 400; letter-spacing: var(--tracking-display); line-hei
 .bag-close { min-height: 44px; padding: 0 var(--space-sm); background: none; border: 0; color: var(--color-ink-2); cursor: pointer; text-decoration: underline; text-underline-offset: 0.2em; }
 .bag-close:hover { color: var(--color-accent); }
 .bag-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-lg); }
+[data-bag-view] { display: grid; gap: var(--space-lg); }
+.bag-list:empty { display: none; }
 .bag-item { display: grid; grid-template-columns: 72px minmax(0, 1fr) auto; gap: var(--space-md); align-items: start; }
 .bag-item img { width: 72px; height: 90px; object-fit: cover; }
 .bag-item h3 { font-size: var(--text-lg); }
@@ -430,10 +434,8 @@ body.bag-lock { overflow: hidden; }
 .mosaic { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-xs); }
 .mosaic li { aspect-ratio: 4 / 5; overflow: hidden; background: var(--color-paper-2); }
 .mosaic img { width: 100%; height: 100%; object-fit: cover; }
-@media (min-width: 60rem) {
-  .mosaic { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .mosaic li:nth-child(1), .mosaic li:nth-child(6) { grid-column: span 2; grid-row: span 2; aspect-ratio: auto; }
-}
+/* an even grid: every tile the same size, so a row is never left half empty */
+@media (min-width: 60rem) { .mosaic { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-sm); } }
 
 /* ---------------------------------------------------------- limited edition: what is left */
 .batch-in { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2xl); align-items: start; }

@@ -24,7 +24,9 @@
   const span = (u, a, b) => clamp((u - a) / (b - a));
   const bell = (t) => Math.sin(Math.PI * clamp(t));
   const art = (id) => `img/w/${(SEED.details || {})[id] || (SEED.covers || {})[id] || "p21"}-1024.jpg`;
-  const print = (id) => ((SEED.details || {})[id] ? `img/w/t-${id}.jpg` : art(id));
+  // the real cloth, cut from the photograph of it hung flat along the fence, and the real napkin laid flat
+  const cloth = (id) => ((SEED.details || {})[id] ? `img/w/c-${id}.jpg` : art(id));
+  const napkin = (id) => ((SEED.details || {})[id] ? `img/w/n-${id}.jpg` : art(id));
   const LINEN = "img/w/t-linen.jpg";
   const COURSES = ["To begin", "To follow", "To finish", "And after that", "And then"];
   const LOOK = {
@@ -68,13 +70,13 @@
     cloths = products.map((p) => {
       const c = document.createElement("div");
       c.className = "tt-cloth";
-      c.style.backgroundImage = `url("${print(p.id)}")`;
+      c.style.backgroundImage = `url("${cloth(p.id)}")`;
       const edge = document.createElement("div");
       edge.className = "tt-edge";
       clothsEl.append(c, edge);
       return { c, edge };
     });
-    [LINEN, ...products.map((p) => print(p.id))].forEach((src) => { const im = new Image(); im.src = src; });
+    [LINEN, ...products.flatMap((p) => [cloth(p.id), napkin(p.id)])].forEach((src) => { const im = new Image(); im.src = src; });
 
     chapters = [{ kind: "intro" }];
     products.forEach((p, i) => chapters.push({ kind: "napkins", i }, { kind: "cloth", i }));
@@ -142,7 +144,6 @@
       const moving = (tin > 0.001 && tin < 0.999) ? ein : (tout > 0.001 && tout < 0.999) ? eout : null;
       edge.style.opacity = moving == null ? 0 : 1;
       if (moving != null) edge.style.transform = `translateX(${moving * W}px)`;
-      c.style.backgroundPosition = `${(1 - ein + eout) * -18}% 0`;
     });
 
     // napkins: fold over into painting i between chapters 2i and 2i+1, one place after another
@@ -153,8 +154,8 @@
     places.forEach((pl) => {
       const f = still ? (u > 0.5 ? 1 : 0) : ease(span(u, 0.15 + pl.i * 0.07, 0.55 + pl.i * 0.07));
       const showing = f > 0.5 ? to : from;
-      const want = showing ? `url("${print(showing.id)}")` : `url("${LINEN}")`;
-      if (pl.shown !== want) { pl.shown = want; pl.napkin.style.backgroundImage = want; pl.napkin.style.backgroundSize = showing ? "260%" : "120%"; }
+      const want = showing ? `url("${napkin(showing.id)}")` : `url("${LINEN}")`;
+      if (pl.shown !== want) { pl.shown = want; pl.napkin.style.backgroundImage = want; pl.napkin.style.backgroundSize = showing ? "cover" : "120%"; }
       // the napkin folds shut along its middle, then opens in the new print, lifting a little as it turns
       pl.napkin.style.transform = still ? "" : `scaleX(${Math.max(0.04, Math.abs(Math.cos(Math.PI * f)))}) scale(${1 + bell(f) * 0.08})`;
       pl.glass.style.setProperty("--tint", look(showing).tint);

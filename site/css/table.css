@@ -48,7 +48,7 @@
   background: linear-gradient(90deg, transparent 0 33%, var(--color-shadow) 33.2%, transparent 33.8% 66%, var(--color-shadow) 66.2%, transparent 66.8%), linear-gradient(0deg, transparent 0 49.6%, var(--color-shadow) 49.8%, transparent 50.4%);
   opacity: 0.12; }
 .tt-cloth {
-  position: absolute; inset: 0; border-radius: 1.6cqw; background-size: 56cqw auto; background-repeat: repeat; background-position: 0 0;
+  position: absolute; inset: 0; border-radius: 1.6cqw; background-size: cover; background-repeat: no-repeat; background-position: center;
   box-shadow: 0 1.4cqw 3cqw var(--color-shadow);
   clip-path: inset(0 100% 0 0);
 }
@@ -86,7 +86,7 @@
 .tt-plate::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(ellipse at 30% 22%, color-mix(in oklab, var(--color-porcelain) 90%, transparent) 0 10%, transparent 34%); }
 /* the napkin, folded on the plate: linen when plain, the painting when printed; it folds over to change */
 .tt-napkin { position: absolute; left: 25%; top: 15%; width: 50%; height: 70%; border-radius: 0.25cqw; z-index: 2;
-  background-color: var(--color-porcelain); background-size: 260%; background-position: 40% 40%;
+  background-color: var(--color-porcelain); background-size: cover; background-position: center;
   box-shadow: 0 0.35cqw 0.6cqw var(--color-shadow), 0.15cqw 0 0 color-mix(in oklab, var(--color-shadow) 50%, transparent);
   transform-origin: 50% 50%; will-change: transform; }
 .tt-napkin::before { content: ""; position: absolute; inset: 0; border-radius: inherit;
