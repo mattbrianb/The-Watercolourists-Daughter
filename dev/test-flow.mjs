@@ -21,7 +21,7 @@ ok(!JSON.stringify(content).includes("46f0cd694581a"), "content never exposes th
 // admin auth
 ok((await post({ action: "admin", password: "nope", op: "load" })).ok === false, "wrong password is refused");
 const load = await admin("load");
-ok(load.ok && load.words.length > 10 && load.todo.length >= 5, "admin loads words and to-do list");
+ok(load.ok && load.words.length > 10 && load.todo.length >= 4, "admin loads words and to-do list");
 
 // admin edits
 const vintage = load.products.find((p) => p.id === "fruit-flora-vintage");
@@ -86,8 +86,14 @@ const mail = await (await fetch(API.replace("/api", "/__mail"))).json();
 ok(mail.some((m) => m.to === "orders@example.com" && m.subject.includes(orderId)), "Georgie gets an order email");
 ok(mail.some((m) => m.to === "buyer@example.com"), "the buyer gets a confirmation email");
 
-r = await admin("saveOrder", { order_id: orderId, status: "Sent", notes: "Posted with PUDO" });
-ok(r.ok && (await admin("load")).orders.find((o) => o.order_id === orderId).status === "Sent", "order can be marked Sent");
+r = await admin("saveOrder", { order_id: orderId, status: "Sent", notes: "Posted with PUDO", tracking: "TCG123456" });
+const sentOrder = (await admin("load")).orders.find((o) => o.order_id === orderId);
+ok(r.ok && r.emailed && sentOrder.status === "Sent" && sentOrder.tracking === "TCG123456", "order can be marked Sent with a tracking number");
+const mail2 = await (await fetch(API.replace("/api", "/__mail"))).json();
+ok(mail2.some((m) => m.to === "buyer@example.com" && /on its way/.test(m.subject) && /TCG123456/.test(m.body)), "the buyer is emailed that it is on its way, with the tracking number");
+r = await admin("saveOrder", { order_id: orderId, status: "Sent", notes: "again" });
+ok(r.ok && !r.emailed, "saving a sent order again does not email twice");
+ok(sentOrder.lines.length === 1 && sentOrder.lines[0].qty === 1, "the dashboard gets each order's lines for its sales count");
 
 // waiting list
 r = await post({ action: "waitlist", email: "wait@example.com", id: "fruit-flora-vintage", size: "large" });

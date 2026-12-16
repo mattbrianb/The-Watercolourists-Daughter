@@ -229,6 +229,8 @@
   }
 
   // ================================================================ start here
+  const PAID = ["Paid", "Sent", "Collected"];
+  const money = (list) => list.reduce((n, o) => n + (Number(o.total) || 0), 0);
   function start() {
     const soldOut = [], low = [];
     const lowAt = num(D.settings.find((s) => s.key === "low_stock_at")?.value) || 0;
@@ -237,21 +239,42 @@
       const name = `${fullName(p)}, ${sizeName(p, s)}`;
       if (n === 0) soldOut.push(name); else if (n != null && n <= lowAt) low.push(`${name} (${n} left)`);
     }));
+    const paid = D.orders.filter((o) => PAID.includes(o.status));
     const toSend = D.orders.filter((o) => o.status === "Paid").length;
     const waiting = D.waitlist.filter((w) => !w.notified).length;
+    const month = new Date().toISOString().slice(0, 7);
+    const thisMonth = paid.filter((o) => String(o.created).startsWith(month));
+    // what has sold, counted from the lines of every paid order
+    const sold = {};
+    paid.forEach((o) => (o.lines || []).forEach((l) => { const k = `${l.name}, ${l.label}`; sold[k] = (sold[k] || 0) + (Number(l.qty) || 0); }));
+    const soldRows = Object.entries(sold).sort((a, b) => b[1] - a[1]);
     const todo = D.todo;
     const left = todo.filter((t) => !t.done).length;
     return `
       <h1>Start here</h1>
       <div class="a-grid3">
         <button type="button" class="a-stat" data-go="orders"><span class="a-stat-n">${toSend}</span><span>${toSend === 1 ? "order" : "orders"} to send</span></button>
-        <button type="button" class="a-stat" data-go="products"><span class="a-stat-n">${soldOut.length}</span><span>sold out</span></button>
+        <button type="button" class="a-stat" data-go="orders"><span class="a-stat-n">${rand(money(paid)) || "R0"}</span><span>paid, from ${paid.length} ${paid.length === 1 ? "order" : "orders"}</span></button>
         <button type="button" class="a-stat" data-go="waitlist"><span class="a-stat-n">${waiting}</span><span>waiting for a restock</span></button>
       </div>
       ${soldOut.length || low.length ? `<div class="a-card a-note">
         ${soldOut.length ? `<p><strong>Sold out:</strong> ${soldOut.map(esc).join("; ")}</p>` : ""}
         ${low.length ? `<p><strong>Running low:</strong> ${low.map(esc).join("; ")}</p>` : ""}
       </div>` : ""}
+      <section class="a-card">
+        <h2>Sales</h2>
+        ${paid.length ? `
+        <p class="a-hint">This month: ${rand(money(thisMonth)) || "R0"} from ${thisMonth.length} ${thisMonth.length === 1 ? "order" : "orders"}. Since the start: ${rand(money(paid))} from ${paid.length}.</p>
+        <table class="a-table"><thead><tr><th scope="col">What has sold</th><th scope="col" class="a-num">How many</th></tr></thead>
+        <tbody>${soldRows.map(([k, n]) => `<tr><td>${esc(k)}</td><td class="a-num">${n}</td></tr>`).join("")}</tbody></table>`
+        : `<p class="a-hint">${PREVIEW ? "Sales will show here once the shop is connected and customers can pay." : "No paid orders yet. They’ll be counted here as they come in."}</p>`}
+      </section>
+      <section class="a-card">
+        <h2>Stock</h2>
+        <table class="a-table"><thead><tr><th scope="col">Product</th><th scope="col">Size</th><th scope="col" class="a-num">In stock</th></tr></thead>
+        <tbody>${D.products.map((p) => sizesOf(p).map((s) => `<tr><td>${esc(fullName(p))}</td><td>${esc(sizeName(p, s))}</td><td class="a-num">${p.stock[s] == null ? "not counted" : p.stock[s]}</td></tr>`).join("")).join("")}</tbody></table>
+        <button type="button" class="a-link" data-go="products">Change stock or prices</button>
+      </section>
       <section class="a-card">
         <h2>Your to-do list</h2>
         <p class="a-hint">${left ? `${left} still to do. Tick each one when it’s done.` : "All done. Lovely."}</p>
@@ -351,17 +374,28 @@
   }
 
   // ================================================================ orders
+  const FILTERS = [
+    ["send", "To send", (o) => o.status === "Paid"],
+    ["sent", "Sent", (o) => o.status === "Sent"],
+    ["collected", "Collected", (o) => o.status === "Collected"],
+    ["unpaid", "Not paid", (o) => o.status === "Awaiting payment" || o.status === "Payment failed"],
+    ["all", "All", () => true],
+  ];
   function orders() {
-    const list = orderFilter === "send" ? D.orders.filter((o) => o.status === "Paid") : D.orders;
+    const f = FILTERS.find((x) => x[0] === orderFilter) || FILTERS[0];
+    const list = D.orders.filter(f[2]);
     return `
       <h1>Orders</h1>
-      <p class="a-hint">New paid orders arrive here and by email. When you’ve posted one, set it to <strong>Sent</strong> (or <strong>Collected</strong>) and save. “Awaiting payment” means the customer started checkout but hasn’t paid.</p>
+      <p class="a-hint">Paid orders arrive here and by email. When a parcel has gone, press <strong>Mark as sent</strong>: the customer is emailed that it is on its way, with the tracking number if you added one. “Not paid” means someone started checkout and didn’t finish.</p>
       <div class="a-filter" role="group" aria-label="Show">
-        <button type="button" data-filter="send" aria-pressed="${orderFilter === "send"}">To send</button>
-        <button type="button" data-filter="all" aria-pressed="${orderFilter === "all"}">All orders</button>
+        ${FILTERS.map(([id, label, test]) => `<button type="button" data-filter="${id}" aria-pressed="${orderFilter === id}">${label} <span class="a-count">${D.orders.filter(test).length}</span></button>`).join("")}
       </div>
-      ${list.length ? list.map((o) => `
-      <form class="a-card a-order" data-order="${esc(o.order_id)}">
+      <label class="a-field a-search" data-nodirty><span>Find an order by name, email or order number</span><input type="search" data-search autocomplete="off"></label>
+      ${list.length ? list.map((o) => {
+        const pickup = /pick-up/i.test(o.delivery || "");
+        const next = o.status === "Paid" ? (pickup ? "Collected" : "Sent") : "";
+        return `
+      <form class="a-card a-order" data-order="${esc(o.order_id)}" data-find="${esc(`${o.order_id} ${o.name} ${o.email}`.toLowerCase())}">
         <div class="a-order-head">
           <h2>${esc(o.order_id)}</h2>
           <span class="a-status" data-s="${esc(o.status)}">${esc(o.status)}</span>
@@ -379,17 +413,38 @@
         </div>
         <div class="a-row2">
           <label class="a-field"><span>Status</span><select name="status">${D.statuses.map((s) => `<option${s === o.status ? " selected" : ""}>${esc(s)}</option>`).join("")}</select></label>
-          <label class="a-field"><span>Notes (only you see these)</span><input name="notes" value="${esc(o.notes || "")}"></label>
+          ${pickup ? "" : `<label class="a-field"><span>Tracking number <em>(optional)</em></span><input name="tracking" value="${esc(o.tracking || "")}"></label>`}
         </div>
-        <div class="a-actions"><button class="a-btn" type="submit">Save order</button></div>
-      </form>`).join("") : `<div class="a-card"><p>${orderFilter === "send" ? "Nothing to send right now." : PREVIEW ? "Orders will appear here once the shop is connected and customers can pay." : "No orders yet."}</p></div>`}`;
+        <label class="a-field"><span>Notes (only you see these)</span><input name="notes" value="${esc(o.notes || "")}"></label>
+        <div class="a-actions">
+          <button class="a-btn a-btn-quiet" type="submit">Save changes</button>
+          ${next ? `<button class="a-btn" type="button" data-next="${next}">Mark as ${next.toLowerCase()}</button>` : ""}
+        </div>
+      </form>`; }).join("") : `<div class="a-card"><p>${orderFilter === "send" ? "Nothing to send right now." : PREVIEW ? "Orders will appear here once the shop is connected and customers can pay." : "No orders here."}</p></div>`}
+      <p class="a-hint" data-none hidden>No order matches that.</p>`;
   }
   function wireOrders(panel) {
     $$("[data-filter]", panel).forEach((b) => b.addEventListener("click", () => { orderFilter = b.dataset.filter; render(); }));
-    $$("[data-order]", panel).forEach((f) => f.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      if (await save($('button[type="submit"]', f), "saveOrder", { order_id: f.dataset.order, status: f.status.value, notes: f.notes.value })) render();
-    }));
+    const search = $("[data-search]", panel);
+    search.addEventListener("input", () => {
+      const q = search.value.trim().toLowerCase();
+      let shown = 0;
+      $$("[data-order]", panel).forEach((f) => { f.hidden = !!q && !f.dataset.find.includes(q); if (!f.hidden) shown++; });
+      $("[data-none]", panel).hidden = !q || shown > 0;
+      dirty = false;
+    });
+    const send = async (f, btn, status) => {
+      const r = await call("saveOrder", { order_id: f.dataset.order, status, notes: f.elements.notes.value, tracking: f.elements.tracking ? f.elements.tracking.value : undefined });
+      if (!r.ok) { toast(r.error || "That didn’t save.", true); return; }
+      dirty = false;
+      await load();
+      toast(r.emailed ? "Saved. The customer has been emailed that it’s on its way." : "Saved.");
+      render();
+    };
+    $$("[data-order]", panel).forEach((f) => {
+      f.addEventListener("submit", (e) => { e.preventDefault(); send(f, null, f.elements.status.value); });
+      $("[data-next]", f)?.addEventListener("click", (e) => send(f, e.target, e.target.dataset.next));
+    });
   }
 
   // ================================================================ waiting list

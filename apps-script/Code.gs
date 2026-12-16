@@ -19,7 +19,7 @@ var HEAD = {
   'Products': ['id', 'kind', 'name', 'script', 'description', 'price_small', 'price_large', 'stock_small', 'stock_large', 'visible'],
   'Words': ['key', 'page', 'label', 'text'],
   'Settings': ['key', 'label', 'value'],
-  'Orders': ['order_id', 'created', 'status', 'first_name', 'last_name', 'email', 'phone', 'delivery', 'address', 'items', 'subtotal', 'shipping', 'total', 'payfast_payment_id', 'paid_at', 'notes', 'items_json'],
+  'Orders': ['order_id', 'created', 'status', 'first_name', 'last_name', 'email', 'phone', 'delivery', 'address', 'items', 'subtotal', 'shipping', 'total', 'payfast_payment_id', 'paid_at', 'notes', 'tracking', 'items_json'],
   'Waiting list': ['created', 'email', 'product', 'size', 'notified'],
   'To do': ['task', 'where', 'done']
 };
@@ -261,6 +261,21 @@ function notify_(order) {
   });
 }
 
+function sentEmail_(order, tracking) {
+  var from = String(settings_().order_email || '').trim();
+  MailApp.sendEmail({
+    to: order.email, replyTo: from || undefined, name: 'The Watercolourist’s Daughter',
+    subject: 'Your order ' + order.order_id + ' is on its way',
+    body: 'Dear ' + order.first_name + ',\n\nYour order is on its way:\n\n' + order.items +
+      (tracking ? '\n\nTracking number: ' + tracking : '') +
+      (order.address ? '\n\nIt is going to:\n' + order.address : '') +
+      '\n\nWith love,\nGeorgia\nThe Watercolourist’s Daughter'
+  });
+}
+function lines_(json) {
+  try { return JSON.parse(json || '[]').map(function (l) { return { name: l.name, label: l.label, qty: l.qty, price: l.price }; }); } catch (e) { return []; }
+}
+
 // ------------------------------------------------------------------ waiting list
 function waitlist_(b) {
   var email = clean_(b.email, 120);
@@ -298,7 +313,8 @@ function adminOp_(b) {
     var orders = table_('Orders').reverse().slice(0, 300).map(function (o) {
       return { order_id: o.order_id, created: String(o.created), status: o.status, name: o.first_name + ' ' + o.last_name, email: o.email,
         phone: String(o.phone || '').replace(/^'/, ''), delivery: o.delivery, address: o.address, items: o.items,
-        subtotal: o.subtotal, shipping: o.shipping, total: o.total, notes: o.notes };
+        subtotal: o.subtotal, shipping: o.shipping, total: o.total, notes: o.notes,
+        tracking: String(o.tracking || ''), paid_at: String(o.paid_at || ''), lines: lines_(o.items_json) };
     });
     return {
       ok: true,
@@ -348,8 +364,15 @@ function adminOp_(b) {
     var op = {};
     if (STATUSES.indexOf(b.status) >= 0) op.status = b.status;
     if (b.notes != null) op.notes = String(b.notes).slice(0, 1000);
+    if (b.tracking != null) op.tracking = clean_(b.tracking, 80);
     update_('Orders', o._row, op);
-    return { ok: true };
+    // the first time an order is marked Sent, the customer is told it is on its way
+    var emailed = false;
+    if (op.status === 'Sent' && o.status !== 'Sent' && o.email) {
+      sentEmail_(o, op.tracking != null ? op.tracking : String(o.tracking || ''));
+      emailed = true;
+    }
+    return { ok: true, emailed: emailed };
   }
   if (b.op === 'saveTodo' || b.op === 'saveWaitlist') {
     var name = b.op === 'saveTodo' ? 'To do' : 'Waiting list';
