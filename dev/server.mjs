@@ -1,11 +1,11 @@
 // Local test server: serves ./site and runs the REAL apps-script/Code.gs against a pretend
 // Google Sheet kept in dev/data.json. Lets us test the admin portal, checkout and the PayFast
 // payment notice without touching Google or PayFast.
-//   node dev/server.mjs            -> http://localhost:8767  (admin password: test)
+//   node dev/server.mjs            -> http://localhost:8767  (first admin sign-in: any username, password "test")
 // Uses PayFast's public sandbox test merchant. Never put real keys here.
 import http from "node:http";
 import { readFileSync, writeFileSync, existsSync, statSync } from "node:fs";
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import vm from "node:vm";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -69,14 +69,14 @@ const G = {
     MimeType: { JSON: "application/json", TEXT: "text/plain" },
     createTextOutput: (s) => ({ s, type: "text/plain", setMimeType(t) { this.type = t; return this; } }),
   },
-  PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => PROPS[k] ?? null }) },
+  PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => PROPS[k] ?? null, setProperty: (k, v) => { PROPS[k] = String(v); }, deleteProperty: (k) => { delete PROPS[k]; } }) },
   CacheService: { getScriptCache: () => ({ get: (k) => cache.get(k) ?? null, put: (k, v) => cache.set(k, v), remove: (k) => cache.delete(k) }) },
   LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
   ScriptApp: { getService: () => ({ getUrl: () => PROPS.WEB_APP_URL }) },
   MailApp: { sendEmail: (m) => { mail.push(m); console.log(`[mail] to ${m.to}: ${m.subject}`); } },
   UrlFetchApp: { fetch: (url, o) => { console.log(`[fetch] ${url} (${o.payload.length} bytes) -> VALID`); return { getContentText: () => "VALID" }; } },
   Utilities: {
-    DigestAlgorithm: { MD5: "md5" }, Charset: { UTF_8: "utf8" },
+    DigestAlgorithm: { MD5: "md5", SHA_256: "sha256" }, getUuid: () => randomUUID(), Charset: { UTF_8: "utf8" },
     computeDigest: (alg, s) => [...createHash(alg).update(s, "utf8").digest()].map((b) => (b > 127 ? b - 256 : b)),
     formatDate: (d, tz, f) => {
       const p = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Johannesburg", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(d).map((x) => [x.type, x.value]));
@@ -128,4 +128,4 @@ http.createServer((req, res) => {
   if (!existsSync(file)) { res.writeHead(404); res.end("not found"); return; }
   res.writeHead(200, { "content-type": TYPES[path.extname(file)] || "application/octet-stream" });
   res.end(readFileSync(file));
-}).listen(PORT, () => console.log(`shop dev server on http://localhost:${PORT} (admin password: test)`));
+}).listen(PORT, () => console.log(`shop dev server on http://localhost:${PORT} (first admin sign-in: any username, password "test")`));

@@ -25,7 +25,7 @@ The sheet is the shop's database: products, wording, settings, orders, waiting l
 4. Click **+ → Script**, name it `Seed`, and paste in the whole of [`apps-script/Seed.gs`](apps-script/Seed.gs).
 5. Save. At the top, choose the function **`setup`** and press **Run**. Google asks for permission (it's your own script): allow it. The sheet now has six tabs filled with the starting content.
 6. **Project Settings (gear icon) → Script properties → Add**:
-   - `ADMIN_PASSWORD`: a password for Georgie (give it to her, not by email if you can help it)
+   - `ADMIN_PASSWORD`: a setup password, used only for the very first admin sign-in (see "Admin accounts" below)
    - `PAYFAST_SANDBOX`: `yes` (leave the PayFast keys empty for now)
 7. **Deploy → New deployment → type: Web app**
    - Execute as: **Me**
@@ -34,9 +34,22 @@ The sheet is the shop's database: products, wording, settings, orders, waiting l
 8. Add one more script property: `WEB_APP_URL` = that URL.
 9. Open [`site/js/config.js`](site/js/config.js) and paste the URL between the quotes for `api`.
 
-From now on the website reads the sheet, and Georgie signs into the admin with her password.
+From now on the website reads the sheet, and Georgie signs into the admin with her own username and password.
 
 > If you change `Code.gs` later: **Deploy → Manage deployments → edit → Version: New version**. Otherwise the old code keeps running.
+
+## Admin accounts
+
+Everyone who manages the shop has their own username and password. Passwords are never stored: only a scrambled (salted and hashed) copy, kept in the script property `ADMIN_USERS`, which people with the sheet open can't see. A sign-in lasts 6 hours from the last thing done in the admin. Five wrong passwords lock that username for 15 minutes.
+
+**The first time (Matt):**
+1. Open the admin and sign in with a username of your choice (e.g. `matt`) and the `ADMIN_PASSWORD` setup password. This creates your account; that password then stops working for sign-in.
+2. Choose your own password when asked.
+3. Under **Your account → Add someone**, add Georgie (e.g. username `georgia`) with a starting password. Tell her it in person or by phone. She chooses her own the first time she signs in.
+
+**Day to day:** anyone signed in can change their own password, add someone, give someone a new starting password if they've forgotten theirs, or remove someone (not themselves), all under **Your account**.
+
+**If everyone is locked out:** in Apps Script, **Project Settings → Script properties**, delete `ADMIN_USERS`. The next sign-in with `ADMIN_PASSWORD` starts the accounts again. Orders and content are not affected.
 
 ## 2. Put the site online
 
@@ -81,7 +94,6 @@ Then set `PAYFAST_SANDBOX` to `no`, and do one real purchase of the cheapest ite
 
 - **Courier fee.** I set R150 as a starting point. Check against your actual courier (The Courier Guy, PUDO lockers, Aramex). Georgie can change it herself in the admin.
 - **Where order emails go.** Georgie fills this in under Delivery and settings (it's on her to-do list).
-- **Admin password.** Changing it means editing the `ADMIN_PASSWORD` script property.
 - **Privacy and returns pages.** Selling online in South Africa needs a returns/refunds policy and a privacy notice (POPIA). Once Georgie has the wording, I can add them as pages.
 
 ## For later (ask Claude)
@@ -91,4 +103,4 @@ Then set `PAYFAST_SANDBOX` to `no`, and do one real purchase of the cheapest ite
 
 ## Testing locally
 
-`node dev/server.mjs` runs the site at http://localhost:8767 with the real `Code.gs` against a pretend sheet (`dev/data.json`), using PayFast's public sandbox test merchant. Admin password: `test`. `node dev/test-flow.mjs` runs checks on checkout, stock, payments, the admin and the waiting list.
+`node dev/server.mjs` runs the site at http://localhost:8767 with the real `Code.gs` against a pretend sheet (`dev/data.json`), using PayFast's public sandbox test merchant. First admin sign-in: any username with the password `test` (accounts reset when the server restarts). `node dev/test-flow.mjs` runs checks on checkout, stock, payments, the admin and the waiting list.

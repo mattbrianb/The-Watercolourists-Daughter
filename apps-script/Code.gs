@@ -6,7 +6,9 @@
  * and PayFast's payment notice (ITN) marks orders paid and takes stock off.
  *
  * Script properties (Project Settings > Script properties), set by Matt:
- *   ADMIN_PASSWORD        the password Georgie types into the admin portal
+ *   ADMIN_PASSWORD        only for the very first admin sign-in, before any accounts exist
+ *   ADMIN_USERS           written by the script: admin accounts, with passwords stored hashed.
+ *                         Delete it to start the accounts again (then sign in with ADMIN_PASSWORD).
  *   PAYFAST_MERCHANT_ID   from the PayFast dashboard
  *   PAYFAST_MERCHANT_KEY  from the PayFast dashboard
  *   PAYFAST_PASSPHRASE    the passphrase set in PayFast > Settings > Developer settings
@@ -292,17 +294,158 @@ function waitlist_(b) {
   return { ok: true };
 }
 
-// ------------------------------------------------------------------ admin portal
+// ------------------------------------------------------------------ admin portal: accounts
+// Each person signs in with a username and password. Passwords are never stored: only a salted,
+// repeatedly hashed copy, kept in the script properties (people with the sheet open can't see them).
+// A sign-in gives the browser a random session key that lasts 6 hours from the last use.
+// Before any account exists, the first person signs in with ADMIN_PASSWORD, which creates their
+// account, and they choose their own password straight away.
+var SESSION_SECS = 6 * 60 * 60;
+var MAX_TRIES = 5;
+
+function users_() { try { return JSON.parse(prop_('ADMIN_USERS') || '{}'); } catch (e) { return {}; } }
+function saveUsers_(u) { PropertiesService.getScriptProperties().setProperty('ADMIN_USERS', JSON.stringify(u)); }
+function hex_(bytes) { return bytes.map(function (b) { return ('0' + (b & 0xff).toString(16)).slice(-2); }).join(''); }
+function hash_(password, salt) {
+  var h = salt;
+  for (var i = 0; i < 1000; i++) h = hex_(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, h + ':' + salt + ':' + password, Utilities.Charset.UTF_8));
+  return h;
+}
+function same_(a, b) {
+  a = String(a); b = String(b);
+  var d = a.length ^ b.length;
+  for (var i = 0; i < Math.max(a.length, b.length); i++) d |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
+  return d === 0;
+}
+function userName_(v) { return String(v == null ? '' : v).trim().toLowerCase(); }
+function checkUserName_(u) {
+  if (!/^[a-z0-9._@-]{2,40}$/.test(u)) throw new Error('A username needs 2 to 40 letters or numbers (no spaces).');
+}
+function checkPassword_(pw, user) {
+  pw = String(pw || '');
+  if (pw.length < 8) throw new Error('The password needs at least 8 characters.');
+  if (pw.length > 200) throw new Error('That password is too long.');
+  if (pw.toLowerCase().indexOf(user) !== -1) throw new Error('The password can’t contain the username.');
+  return pw;
+}
+function setPassword_(acct, pw) {
+  acct.salt = Utilities.getUuid().replace(/-/g, '');
+  acct.hash = hash_(pw, acct.salt);
+  acct.ver = (acct.ver || 0) + 1; // signs out every other device using the old password
+  acct.changed = now_();
+}
+function startSession_(user, acct) {
+  var token = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '');
+  CacheService.getScriptCache().put('sess:' + token, user + '|' + acct.ver, SESSION_SECS);
+  return token;
+}
+function me_(user, acct) { return { username: user, name: acct.name || user, must_change: !!acct.must_change }; }
+
+function login_(b) {
+  var user = userName_(b.username), pw = String(b.password || '');
+  var cache = CacheService.getScriptCache(), triesKey = 'tries:' + user;
+  var tries = Number(cache.get(triesKey) || 0);
+  if (tries >= MAX_TRIES) return { ok: false, auth: false, error: 'Too many wrong tries. Wait 15 minutes and try again.' };
+  var users = users_(), acct = users[user];
+  if (!Object.keys(users).length) {
+    // first sign-in ever: the setup password creates this person's account
+    var setup = prop_('ADMIN_PASSWORD');
+    if (!setup) return { ok: false, auth: false, error: 'The admin hasn’t been set up yet. Ask Matt.' };
+    if (user && same_(pw, setup)) {
+      try { checkUserName_(user); } catch (e) { return { ok: false, auth: false, error: e.message }; }
+      acct = { name: clean_(b.username, 40), must_change: true, created: now_() };
+      setPassword_(acct, pw);
+      users[user] = acct;
+      saveUsers_(users);
+      return { ok: true, token: startSession_(user, acct), me: me_(user, acct) };
+    }
+  } else if (acct && same_(hash_(pw, acct.salt), acct.hash)) {
+    cache.remove(triesKey);
+    acct.last_sign_in = now_();
+    saveUsers_(users);
+    return { ok: true, token: startSession_(user, acct), me: me_(user, acct) };
+  }
+  cache.put(triesKey, String(tries + 1), 15 * 60);
+  Utilities.sleep(800);
+  return { ok: false, auth: false, error: 'That username or password is not right.' };
+}
+
+// The signed-in person for a session key, or null. Each use pushes the 6 hours on again.
+function session_(token) {
+  if (!token || !/^[a-f0-9]{64}$/.test(String(token))) return null;
+  var cache = CacheService.getScriptCache(), v = cache.get('sess:' + token);
+  if (!v) return null;
+  var parts = v.split('|'), acct = users_()[parts[0]];
+  if (!acct || String(acct.ver) !== parts[1]) { cache.remove('sess:' + token); return null; }
+  cache.put('sess:' + token, v, SESSION_SECS);
+  return { user: parts[0], acct: acct };
+}
+
+function accountOp_(b, who) {
+  var users = users_();
+  var me = users[who.user];
+  if (b.op === 'changePassword') {
+    // a starting password was typed moments ago to get this session, so it isn't asked for twice
+    if (!me.must_change && !same_(hash_(String(b.current || ''), me.salt), me.hash)) return { ok: false, error: 'Your current password is not right.' };
+    var next = checkPassword_(b.next, who.user);
+    if (next === String(b.current)) return { ok: false, error: 'Choose a password that’s different from the current one.' };
+    setPassword_(me, next);
+    me.must_change = false;
+    saveUsers_(users);
+    return { ok: true, token: startSession_(who.user, me), me: me_(who.user, me) };
+  }
+  if (b.op === 'listUsers') {
+    return { ok: true, users: Object.keys(users).sort().map(function (u) {
+      return { username: u, name: users[u].name || u, last_sign_in: users[u].last_sign_in || '', must_change: !!users[u].must_change, you: u === who.user };
+    }) };
+  }
+  if (b.op === 'addUser' || b.op === 'resetPassword') {
+    var u = userName_(b.username);
+    if (b.op === 'addUser') {
+      checkUserName_(u);
+      if (users[u]) return { ok: false, error: 'There is already someone with that username.' };
+      users[u] = { name: clean_(b.name, 40) || u, created: now_() };
+    } else if (!users[u]) return { ok: false, error: 'That person could not be found.' };
+    else if (u === who.user) return { ok: false, error: 'To change your own password, use “Change your password”.' };
+    setPassword_(users[u], checkPassword_(b.password, u));
+    users[u].must_change = true; // they choose their own the first time they sign in
+    saveUsers_(users);
+    return { ok: true };
+  }
+  if (b.op === 'removeUser') {
+    var r = userName_(b.username);
+    if (r === who.user) return { ok: false, error: 'You can’t remove yourself. Ask someone else with an account.' };
+    if (!users[r]) return { ok: false, error: 'That person could not be found.' };
+    delete users[r];
+    saveUsers_(users);
+    return { ok: true };
+  }
+  return null;
+}
+
 function admin_(b) {
-  var pass = prop_('ADMIN_PASSWORD');
-  if (!pass) return { ok: false, error: 'The admin password has not been set up yet. Ask Matt.' };
-  if (String(b.password || '') !== pass) { Utilities.sleep(800); return { ok: false, error: 'That password is not right.', auth: false }; }
+  if (b.op === 'login' || b.op === 'logout') {
+    var l = LockService.getScriptLock();
+    l.waitLock(20000);
+    try {
+      if (b.op === 'logout') { if (/^[a-f0-9]{64}$/.test(String(b.token))) CacheService.getScriptCache().remove('sess:' + b.token); return { ok: true }; }
+      return login_(b);
+    } finally { l.releaseLock(); }
+  }
+  var who = session_(b.token);
+  if (!who) return { ok: false, auth: false, error: 'Please sign in again.' };
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
+    var acc = accountOp_(b, who);
+    if (acc) return acc;
+    if (who.acct.must_change) return { ok: false, must_change: true, error: 'Choose your own password first.' };
     var res = adminOp_(b);
+    if (res.ok && b.op === 'load') res.me = me_(who.user, who.acct);
     if (b.op !== 'load') CacheService.getScriptCache().remove('content');
     return res;
+  } catch (err) {
+    return { ok: false, error: String(err.message || err) };
   } finally {
     lock.releaseLock();
   }

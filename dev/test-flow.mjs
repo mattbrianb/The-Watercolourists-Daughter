@@ -10,7 +10,9 @@ const post = async (body, form) => {
 };
 let fails = 0;
 const ok = (cond, msg) => { console.log(`${cond ? "PASS" : "FAIL"}  ${msg}`); if (!cond) fails++; };
-const admin = (op, x = {}) => post({ action: "admin", password: "test", op, ...x });
+let token = "";
+const admin = (op, x = {}) => post({ action: "admin", token, op, ...x });
+const login = (username, password) => post({ action: "admin", op: "login", username, password });
 
 // content
 const content = await (await fetch(`${API}?action=content`)).json();
@@ -18,8 +20,49 @@ ok(content.ok && content.products.length === 6 && content.products.filter((p) =>
 ok(content.settings.checkout_enabled === true, "checkout is enabled with sandbox keys");
 ok(!JSON.stringify(content).includes("46f0cd694581a"), "content never exposes the merchant key");
 
-// admin auth
-ok((await post({ action: "admin", password: "nope", op: "load" })).ok === false, "wrong password is refused");
+// admin accounts (a fresh server has none: the first sign-in uses the setup password "test")
+ok((await post({ action: "admin", op: "load" })).auth === false, "no session: refused");
+ok((await post({ action: "admin", token: "f".repeat(64), op: "load" })).auth === false, "made-up session key: refused");
+let r0 = await login("tester", "testpass-1");
+if (!r0.ok) {
+  ok((await login("tester", "nope")).ok === false, "first sign-in with the wrong setup password is refused");
+  r0 = await login("Tester", "test");
+  ok(r0.ok && r0.me.must_change && r0.me.username === "tester", "first sign-in with the setup password creates the account and asks for a new password");
+  token = r0.token;
+  ok((await admin("load")).must_change === true, "nothing loads until a new password is chosen");
+  ok((await admin("changePassword", { next: "short" })).ok === false, "a short password is refused");
+  ok((await admin("changePassword", { next: "my-tester-pw" })).ok === false, "a password containing the username is refused");
+  const ch = await admin("changePassword", { next: "testpass-1" });
+  ok(ch.ok && !ch.me.must_change, "own password chosen");
+  const old = token; token = ch.token;
+  ok((await post({ action: "admin", token: old, op: "load" })).auth === false, "changing the password ends the old session");
+  ok((await login("tester", "test")).ok === false, "the setup password stops working once an account exists");
+  r0 = await login("tester", "testpass-1");
+}
+ok(r0.ok && !r0.me.must_change, "sign in with username and own password");
+token = r0.token;
+ok((await login("tester", "wrong-one")).ok === false, "wrong password is refused");
+ok((await login("nobody", "testpass-1")).ok === false, "unknown username is refused");
+for (let i = 0; i < 5; i++) await login("lockme", "x");
+ok(/Too many/.test((await login("lockme", "x")).error), "5 wrong tries lock that username for a while");
+ok((await admin("changePassword", { current: "wrong", next: "another-pass" })).ok === false, "changing needs the right current password");
+let rr = await admin("changePassword", { current: "testpass-1", next: "another-pass" });
+ok(rr.ok, "change own password"); token = rr.token;
+rr = await admin("changePassword", { current: "another-pass", next: "testpass-1" }); token = rr.token;
+await admin("removeUser", { username: "helper" });
+ok((await admin("addUser", { name: "Helper", username: "helper", password: "start-pass-9" })).ok, "add a second person");
+ok((await admin("addUser", { name: "Helper", username: "helper", password: "start-pass-9" })).ok === false, "same username twice is refused");
+const users = await admin("listUsers");
+ok(users.ok && users.users.length >= 2 && !JSON.stringify(users).match(/hash|salt/), "people list never includes password hashes");
+const h = await login("helper", "start-pass-9");
+ok(h.ok && h.me.must_change, "the new person must choose their own password");
+ok((await admin("resetPassword", { username: "helper", password: "reset-pass-9" })).ok, "set a new starting password for someone else");
+ok((await post({ action: "admin", token: h.token, op: "load" })).auth === false, "which signs them out");
+ok((await admin("removeUser", { username: "tester" })).ok === false, "you can't remove yourself");
+ok((await admin("removeUser", { username: "helper" })).ok && (await login("helper", "reset-pass-9")).ok === false, "a removed person can't sign in");
+const lo = await login("tester", "testpass-1");
+await post({ action: "admin", op: "logout", token: lo.token });
+ok((await post({ action: "admin", token: lo.token, op: "load" })).auth === false, "signing out ends the session");
 const load = await admin("load");
 ok(load.ok && load.words.length > 10 && load.todo.length >= 4, "admin loads words and to-do list");
 

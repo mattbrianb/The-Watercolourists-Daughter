@@ -17,7 +17,10 @@
 <body>
 <header class="a-bar">
   <a class="a-mark" href="index.html"><img src="../img/rabbit.png" width="240" height="180" alt=""><span>Shop admin</span></a>
-  <a class="a-site" href="../index.html" target="_blank" rel="noopener">View the website</a>
+  <div class="a-bar-end">
+    <a class="a-site" href="../index.html" target="_blank" rel="noopener">View the website</a>
+    <button class="a-site a-out" type="button" data-signout hidden>Sign out</button>
+  </div>
 </header>
 
 <div class="a-mode" data-mode hidden></div>
@@ -26,12 +29,25 @@
   <noscript><p class="a-card">The admin needs JavaScript switched on.</p></noscript>
 
   <section class="a-login a-card" data-login hidden aria-labelledby="login-h">
-    <h1 id="login-h">Welcome, Georgia</h1>
-    <p>Type your admin password to manage the shop.</p>
+    <h1 id="login-h">Welcome</h1>
+    <p>Sign in to manage the shop.</p>
     <form data-login-form>
+      <label class="a-field"><span>Username</span><input name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required></label>
       <label class="a-field"><span>Password</span><input type="password" name="password" autocomplete="current-password" required></label>
       <button class="a-btn" type="submit">Sign in</button>
       <p class="a-error" data-login-error role="alert"></p>
+    </form>
+  </section>
+
+  <section class="a-login a-card" data-choose hidden aria-labelledby="choose-h">
+    <h1 id="choose-h">Choose your password</h1>
+    <p>You signed in with a starting password. Choose your own now: at least 8 characters. Only you will know it.</p>
+    <form data-choose-form>
+      <input type="text" name="username" autocomplete="username" hidden>
+      <label class="a-field"><span>New password</span><input type="password" name="next" autocomplete="new-password" minlength="8" required></label>
+      <label class="a-field"><span>Type it again</span><input type="password" name="again" autocomplete="new-password" minlength="8" required></label>
+      <button class="a-btn" type="submit">Save my password</button>
+      <p class="a-error" data-choose-error role="alert"></p>
     </form>
   </section>
 
@@ -43,6 +59,7 @@
       <button type="button" data-tab="orders">Orders <span class="a-pill" data-orders-count hidden></span></button>
       <button type="button" data-tab="waitlist">Waiting list</button>
       <button type="button" data-tab="settings">Delivery and settings</button>
+      <button type="button" data-tab="account">Your account</button>
       <button type="button" data-tab="help">Help</button>
     </nav>
     <div class="a-panel" data-panel aria-live="polite"></div>

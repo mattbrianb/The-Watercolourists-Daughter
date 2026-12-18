@@ -24,8 +24,10 @@
   const fullName = (p) => `${p.name}${p.script ? " " + p.script : ""}${p.kind === "napkin" ? " napkins" : ""}`;
 
   let D = null; // everything the admin shows
-  let password = "";
-  try { password = sessionStorage.getItem("twd-admin-pass") || ""; } catch {}
+  // the sign-in key from the shop (never the password); it stops working after 6 unused hours
+  let token = ls.get("twd-admin-token") || "";
+  let me = null;
+  try { sessionStorage.removeItem("twd-admin-pass"); } catch {} // from the old one-password sign-in
   let tab = "start";
   let dirty = false;
   let orderFilter = "send";
@@ -33,7 +35,7 @@
   // ================================================================ data access
   async function call(op, extra = {}) {
     if (PREVIEW) return previewCall(op, extra);
-    const r = await fetch(API, { method: "POST", body: JSON.stringify({ action: "admin", password, op, ...extra }) });
+    const r = await fetch(API, { method: "POST", body: JSON.stringify({ action: "admin", token, op, ...extra }) });
     return r.json();
   }
 
@@ -103,11 +105,13 @@
   async function load() {
     const r = await call("load");
     if (!r.ok) {
-      if (r.auth === false || /password/i.test(r.error)) { signOut(r.error); return false; }
+      if (r.must_change) { askNewPassword(); return false; }
+      if (r.auth === false) { signOut(r.error); return false; }
       toast(r.error, true);
       return false;
     }
     D = r;
+    if (r.me) me = r.me;
     return true;
   }
 
@@ -126,36 +130,75 @@
       showApp();
       return;
     }
-    if (!password) { $("[data-login]").hidden = false; $("[data-login-form] input").focus(); return; }
+    if (!token) { showLogin(); return; }
     if (await load()) showApp();
+  }
+
+  function showLogin(msg) {
+    $("[data-app]").hidden = true; $("[data-choose]").hidden = true; $("[data-signout]").hidden = true;
+    $("[data-login]").hidden = false;
+    $("[data-login-error]").textContent = msg || "";
+    const f = $("[data-login-form]");
+    (f.username.value ? f.password : f.username).focus();
   }
 
   $("[data-login-form]").addEventListener("submit", async (e) => {
     e.preventDefault();
-    const btn = $("button", e.target);
-    password = e.target.password.value;
+    const f = e.target, btn = $("button", f);
     btn.disabled = true; btn.textContent = "Signing in…";
     $("[data-login-error]").textContent = "";
     try {
-      if (await load()) {
-        try { sessionStorage.setItem("twd-admin-pass", password); } catch {}
-        $("[data-login]").hidden = true;
-        showApp();
-      }
+      const r = await call("login", { username: f.username.value.trim(), password: f.password.value });
+      if (!r.ok) { $("[data-login-error]").textContent = r.error; f.password.select(); return; }
+      token = r.token; me = r.me; ls.set("twd-admin-token", token);
+      f.password.value = "";
+      $("[data-login]").hidden = true;
+      if (me.must_change) askNewPassword();
+      else if (await load()) showApp();
     } catch { $("[data-login-error]").textContent = "Couldn’t reach the shop. Check your internet connection and try again."; }
-    btn.disabled = false; btn.textContent = "Sign in";
+    finally { btn.disabled = false; btn.textContent = "Sign in"; }
+  });
+
+  // first sign-in, or a password someone else set: choose your own before anything else
+  function askNewPassword() {
+    $("[data-app]").hidden = true; $("[data-login]").hidden = true;
+    $("[data-choose]").hidden = false; $("[data-signout]").hidden = false;
+    const f = $("[data-choose-form]");
+    f.username.value = me?.username || "";
+    f.next.focus();
+  }
+  $("[data-choose-form]").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = e.target, err = $("[data-choose-error]"), btn = $("button", f);
+    err.textContent = "";
+    if (f.next.value !== f.again.value) { err.textContent = "The two passwords don’t match. Type them again."; f.again.select(); return; }
+    btn.disabled = true; btn.textContent = "Saving…";
+    try {
+      const r = await call("changePassword", { next: f.next.value });
+      if (!r.ok) { err.textContent = r.error; return; }
+      token = r.token; me = r.me; ls.set("twd-admin-token", token);
+      f.reset();
+      $("[data-choose]").hidden = true;
+      if (await load()) { showApp(); toast("Your password is saved."); }
+    } catch { err.textContent = "Couldn’t reach the shop. Check your internet connection and try again."; }
+    finally { btn.disabled = false; btn.textContent = "Save my password"; }
   });
 
   function signOut(msg) {
-    password = "";
-    try { sessionStorage.removeItem("twd-admin-pass"); } catch {}
-    $("[data-app]").hidden = true;
-    $("[data-login]").hidden = false;
-    $("[data-login-error]").textContent = msg || "";
+    if (token && !PREVIEW) call("logout").catch(() => {});
+    token = ""; me = null; D = null; dirty = false;
+    ls.del("twd-admin-token");
+    showLogin(msg);
   }
+  $("[data-signout]").addEventListener("click", () => {
+    if (dirty && !confirm("You have changes that aren’t saved. Sign out anyway?")) return;
+    signOut("You’re signed out.");
+  });
 
+  let wired = false;
   function showApp() {
     $("[data-app]").hidden = false;
+    $("[data-signout]").hidden = PREVIEW;
     if (!PREVIEW && !D.checkout_enabled) {
       const mode = $("[data-mode]");
       mode.hidden = false;
@@ -166,7 +209,8 @@
       mode.innerHTML = "<strong>Test payments.</strong> PayFast is in test mode, so no real money moves yet.";
     }
     const tabs = $$("[data-tab]");
-    tabs.forEach((b) => b.addEventListener("click", () => go(b.dataset.tab)));
+    if (!wired) tabs.forEach((b) => b.addEventListener("click", () => go(b.dataset.tab)));
+    wired = true;
     const hash = location.hash.slice(1);
     go(tabs.some((b) => b.dataset.tab === hash) ? hash : "start", true);
   }
@@ -187,8 +231,8 @@
     const pill = $("[data-orders-count]");
     pill.hidden = !toSend; pill.textContent = toSend;
     const panel = $("[data-panel]");
-    panel.innerHTML = ({ start, products, words, orders, waitlist, settings, help })[tab]();
-    ({ start: wireStart, products: wireProducts, words: wireWords, orders: wireOrders, waitlist: wireWaitlist, settings: wireSettings, help: () => {} })[tab](panel);
+    panel.innerHTML = ({ start, products, words, orders, waitlist, settings, account, help })[tab]();
+    ({ start: wireStart, products: wireProducts, words: wireWords, orders: wireOrders, waitlist: wireWaitlist, settings: wireSettings, account: wireAccount, help: () => {} })[tab](panel);
     $$("input, textarea, select", panel).forEach((el) => el.addEventListener("input", () => { if (!el.closest("[data-nodirty]")) dirty = true; }));
     $$("textarea", panel).forEach(autosize);
   }
@@ -503,6 +547,106 @@
     });
   }
 
+  // ================================================================ your account
+  function account() {
+    if (PREVIEW) return `<h1>Your account</h1><div class="a-card a-note"><p>In preview mode there’s no sign-in. Accounts start once the Google Sheet is connected.</p></div>`;
+    return `
+      <h1>Your account</h1>
+      <p class="a-hint">Signed in as <strong>${esc(me?.name || "")}</strong> (username <code>${esc(me?.username || "")}</code>).</p>
+      <form class="a-card" data-pw>
+        <h2>Change your password</h2>
+        <input type="text" name="username" value="${esc(me?.username || "")}" autocomplete="username" hidden>
+        <label class="a-field"><span>Current password</span><input type="password" name="current" autocomplete="current-password" required></label>
+        <div class="a-row2">
+          <label class="a-field"><span>New password <em>(at least 8 characters)</em></span><input type="password" name="next" autocomplete="new-password" minlength="8" required></label>
+          <label class="a-field"><span>Type it again</span><input type="password" name="again" autocomplete="new-password" minlength="8" required></label>
+        </div>
+        <p class="a-hint">Changing it signs you out on your other phones and computers.</p>
+        <div class="a-actions"><button class="a-btn" type="submit">Change password</button></div>
+      </form>
+      <section class="a-card">
+        <h2>People who can sign in</h2>
+        <div class="a-people" data-people><p class="a-hint">Loading…</p></div>
+      </section>
+      <form class="a-card" data-add>
+        <h2>Add someone</h2>
+        <p class="a-hint">Give them a starting password in person or by phone. They choose their own the first time they sign in.</p>
+        <div class="a-row2">
+          <label class="a-field"><span>Their name</span><input name="name" autocomplete="off" required></label>
+          <label class="a-field"><span>Username <em>(no spaces)</em></span><input name="username" autocomplete="off" autocapitalize="none" spellcheck="false" required></label>
+        </div>
+        <label class="a-field"><span>Starting password <em>(at least 8 characters)</em></span><input name="password" autocomplete="new-password" minlength="8" required></label>
+        <div class="a-actions"><button class="a-btn" type="submit">Add</button></div>
+      </form>
+      <div class="a-actions"><button class="a-btn a-btn-quiet" type="button" data-out2>Sign out</button></div>`;
+  }
+  function wireAccount(panel) {
+    if (PREVIEW) return;
+    const pw = $("[data-pw]", panel);
+    pw.setAttribute("data-nodirty", "");
+    pw.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (pw.next.value !== pw.again.value) { toast("The two new passwords don’t match.", true); pw.again.select(); return; }
+      const btn = $('button[type="submit"]', pw), label = btn.textContent;
+      btn.disabled = true; btn.textContent = "Saving…";
+      try {
+        const r = await call("changePassword", { current: pw.current.value, next: pw.next.value });
+        if (!r.ok) { toast(r.error, true); return; }
+        token = r.token; me = r.me; ls.set("twd-admin-token", token);
+        pw.reset();
+        toast("Your password is changed.");
+      } catch { toast("Couldn’t reach the shop. Check your internet connection and try again.", true); }
+      finally { btn.disabled = false; btn.textContent = label; }
+    });
+    $("[data-out2]", panel).addEventListener("click", () => $("[data-signout]").click());
+    const add = $("[data-add]", panel);
+    add.setAttribute("data-nodirty", "");
+    add.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = $('button[type="submit"]', add);
+      btn.disabled = true;
+      try {
+        const r = await call("addUser", { name: add.name.value.trim(), username: add.username.value.trim(), password: add.password.value });
+        if (!r.ok) { toast(r.error, true); return; }
+        toast(`${add.name.value.trim()} can now sign in as “${add.username.value.trim().toLowerCase()}”.`);
+        add.reset();
+        people(panel);
+      } catch { toast("Couldn’t reach the shop. Check your internet connection and try again.", true); }
+      finally { btn.disabled = false; }
+    });
+    people(panel);
+  }
+  async function people(panel) {
+    const box = $("[data-people]", panel);
+    let r;
+    try { r = await call("listUsers"); } catch { r = { ok: false, error: "Couldn’t reach the shop." }; }
+    if (!box.isConnected) return;
+    if (!r.ok) { box.innerHTML = `<p class="a-error">${esc(r.error)}</p>`; return; }
+    box.innerHTML = r.users.map((u) => `
+      <div class="a-person">
+        <div><strong>${esc(u.name)}</strong>${u.you ? " (you)" : ""}
+          <small>Username ${esc(u.username)} · ${u.must_change ? "hasn’t chosen their own password yet" : u.last_sign_in ? `last signed in ${esc(u.last_sign_in)}` : "not signed in yet"}</small></div>
+        ${u.you ? "" : `<div class="a-actions">
+          <button class="a-link" type="button" data-reset="${esc(u.username)}">Set a new password</button>
+          <button class="a-link" type="button" data-remove="${esc(u.username)}">Remove</button></div>`}
+      </div>`).join("");
+    $$("[data-reset]", box).forEach((b) => b.addEventListener("click", async () => {
+      const u = r.users.find((x) => x.username === b.dataset.reset);
+      const pass = prompt(`A starting password for ${u.name} (at least 8 characters). They’ll choose their own when they next sign in:`);
+      if (!pass) return;
+      const x = await call("resetPassword", { username: u.username, password: pass });
+      toast(x.ok ? `Done. Tell ${u.name} their starting password.` : x.error, !x.ok);
+      if (x.ok) people(panel);
+    }));
+    $$("[data-remove]", box).forEach((b) => b.addEventListener("click", async () => {
+      const u = r.users.find((x) => x.username === b.dataset.remove);
+      if (!confirm(`Remove ${u.name}? They won’t be able to sign in any more.`)) return;
+      const x = await call("removeUser", { username: u.username });
+      toast(x.ok ? `${u.name} can no longer sign in.` : x.error, !x.ok);
+      if (x.ok) people(panel);
+    }));
+  }
+
   // ================================================================ help
   function help() {
     return `
@@ -523,7 +667,7 @@
           <li>New photos, or a new product (it needs its own photos and page).</li>
           <li>Adding the video.</li>
           <li>Anything about payments, PayFast or the web address.</li>
-          <li>Changing your admin password.</li>
+          <li>A new starting password, if you forget yours and no one else can set one for you.</li>
         </ul>
       </section>
       <section class="a-card">
