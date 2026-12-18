@@ -70,7 +70,7 @@ When you change wording **defaults**, photos or layout in `build.mjs`, run `node
 
 Once approved, you (with her login, or her sitting with you):
 
-1. PayFast dashboard → **Settings → Developer settings**: copy the **Merchant ID** and **Merchant Key**, and **set a passphrase** (a long random phrase).
+1. PayFast dashboard → **Settings → Developer settings**: copy the **Merchant ID** and **Merchant Key**, then press **Generate passphrase**. PayFast creates it and shows it **only once**, so copy it straight into the script property below. (Generating it also switches on subscriptions and accepts PayFast's terms for them; the shop doesn't use subscriptions.) If it's lost, generate a new one and update the property. Leave *ITN Status* off: checkout sends its own notify address with every payment.
 2. Add script properties: `PAYFAST_MERCHANT_ID`, `PAYFAST_MERCHANT_KEY`, `PAYFAST_PASSPHRASE`.
 3. Keep `PAYFAST_SANDBOX` = `yes` until step 4 passes, then change it to `no`.
 
