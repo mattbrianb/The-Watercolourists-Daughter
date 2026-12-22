@@ -55,12 +55,12 @@ Everyone who manages the shop has their own username and password. Passwords are
 
 Done. The repository `mattbrianb/The-Watercolourists-Daughter` publishes the `site` folder to GitHub Pages on every push to `main` (see `.github/workflows/pages.yml`):
 
-- Site: https://mattbrianb.github.io/The-Watercolourists-Daughter/
-- Admin: https://mattbrianb.github.io/The-Watercolourists-Daughter/admin/index.html (bookmark it on Georgie's phone)
+- Site: https://thewatercolouristsdaughter.co.za/ (the old github.io address forwards here)
+- Admin: https://thewatercolouristsdaughter.co.za/admin/ (bookmark it on Georgie's phone)
 
-While Georgie reviews, every page carries `noindex` so search engines stay away. When the domain goes live, set `DRAFT = false` in `build.mjs` and rebuild.
+Search engines are allowed (`DRAFT = false` in `build.mjs`). The admin and the thank-you page stay hidden from them.
 
-Custom domain: buy it (e.g. on Domains.co.za), add it under the repo's **Settings → Pages → Custom domain**, and follow GitHub's DNS steps. Checkout works out its return links from the page address, so nothing else changes; place one test order on the new domain to be sure.
+The domain is registered at Domains.co.za (Matt's account) and its DNS is in Matt's Cloudflare account. Two records, both CNAME to `mattbrianb.github.io` and **DNS only** (grey cloud): the root and `www`. The domain is set under the repo's **Settings → Pages → Custom domain**, and GitHub supplies the HTTPS certificate. Leave the records on DNS only, or GitHub may not be able to renew it.
 
 When you change wording **defaults**, photos or layout in `build.mjs`, run `node build.mjs`, commit and push. Georgie's own edits live in the sheet and are never overwritten by a rebuild.
 
