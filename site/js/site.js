@@ -28,7 +28,7 @@
       })),
       settings: {
         shipping_fee: num(s.shipping_fee) || 0, free_shipping_from: num(s.free_shipping_from),
-        pickup_enabled: yes(s.pickup_enabled), low_stock_at: num(s.low_stock_at) || 0, checkout_enabled: false,
+        pickup_enabled: yes(s.pickup_enabled), low_stock_at: num(s.low_stock_at) || 0, contact_email: s.contact_email || "", checkout_enabled: false,
       },
     };
   }
@@ -57,6 +57,15 @@
   }
 
   function apply() {
+    // the contact email comes from Settings; nothing shows until there is one
+    const mail = String(C.settings.contact_email || "").trim();
+    $$("[data-contact]").forEach((el) => { el.hidden = !mail; });
+    $$("[data-contact-link]").forEach((a) => {
+      a.hidden = !mail;
+      if (!mail) return;
+      a.href = `mailto:${mail}`;
+      if ("contactText" in a.dataset) a.textContent = mail;
+    });
     $$("[data-w]").forEach((el) => { const k = el.dataset.w; if (k in C.words) el.innerHTML = fmt(C.words[k]); });
     $$("[data-wb]").forEach((el) => { const k = el.dataset.wb; if (k in C.words) el.innerHTML = fmt(C.words[k], true); });
     $$("[data-card]").forEach((li) => {

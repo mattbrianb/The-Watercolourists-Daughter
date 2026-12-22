@@ -78,6 +78,9 @@ ok(r.ok && c2.words.home_sentence === "Test sentence from the admin.", "wording 
 await admin("saveWords", { words: { home_sentence: load.words.find((w) => w.key === "home_sentence").text } });
 r = await admin("saveSettings", { settings: { order_email: "orders@example.com" } });
 ok(r.ok, "settings save");
+await admin("saveSettings", { settings: { contact_email: "hello@example.com" } });
+const c3 = await (await fetch(`${API}?action=content`)).json();
+ok(c3.settings.contact_email === "hello@example.com" && !JSON.stringify(c3).includes("orders@example.com"), "the contact email is public, the order-alert address is not");
 
 // checkout rules
 const base = "http://localhost:8767/";
@@ -130,6 +133,7 @@ ok(after.products.find((p) => p.id === "fruit-flora-vintage").stock.small === 1,
 const mail = await (await fetch(API.replace("/api", "/__mail"))).json();
 ok(mail.some((m) => m.to === "orders@example.com" && m.subject.includes(orderId)), "Georgie gets an order email");
 ok(mail.some((m) => m.to === "buyer@example.com"), "the buyer gets a confirmation email");
+ok(mail.filter((m) => m.to === "buyer@example.com").every((m) => m.replyTo === "hello@example.com"), "customers' replies go to the contact email");
 
 r = await admin("saveOrder", { order_id: orderId, status: "Sent", notes: "Posted with PUDO", tracking: "TCG123456" });
 const sentOrder = (await admin("load")).orders.find((o) => o.order_id === orderId);

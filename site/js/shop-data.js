@@ -296,8 +296,13 @@ window.SHOP_SEED = {
    "value": 3
   },
   {
+   "key": "contact_email",
+   "label": "Contact email shown on the website (replies to order emails go here too)",
+   "value": ""
+  },
+  {
    "key": "order_email",
-   "label": "Email address that receives new orders",
+   "label": "Email me each new order at this address (leave empty for no emails)",
    "value": ""
   }
  ],
@@ -308,7 +313,7 @@ window.SHOP_SEED = {
    "done": ""
   },
   {
-   "task": "Check the courier fee and add the email address for new orders",
+   "task": "Check the courier fee and the contact email",
    "where": "Settings",
    "done": ""
   },

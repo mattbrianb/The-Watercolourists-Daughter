@@ -24,7 +24,8 @@ const SETTINGS = [
   { key: "free_shipping_from", label: "Free courier delivery from this order total (leave empty for no free delivery)", value: "" },
   { key: "pickup_enabled", label: "Offer free local pick-up at checkout (yes or no)", value: "yes" },
   { key: "low_stock_at", label: "Show “only a few left” when stock is at or below", value: 3 },
-  { key: "order_email", label: "Email address that receives new orders", value: "" },
+  { key: "contact_email", label: "Contact email shown on the website (replies to order emails go here too)", value: "" },
+  { key: "order_email", label: "Email me each new order at this address (leave empty for no emails)", value: "" },
 ];
 
 // Text formatting Georgie can use: *word* for italics, an empty line for a new paragraph,
@@ -134,7 +135,7 @@ const noun = (p) => (p.kind === "napkin" ? "napkins" : "tablecloth");
 
 const TODO = [
   { task: "Enter how many of each tablecloth and napkin set you have (leave a box empty if you don’t want it counted)", where: "Products", done: "" },
-  { task: "Check the courier fee and add the email address for new orders", where: "Settings", done: "" },
+  { task: "Check the courier fee and the contact email", where: "Settings", done: "" },
   { task: "Read the Details wording on tablecloths: it still mentions a next batch, and Why limited edition says a design is never reprinted", where: "Words", done: "" },
 ];
 
@@ -305,7 +306,7 @@ const footer = `<footer class="foot" id="site-footer">
     <nav class="foot-nav" aria-label="Footer">
       <div><p class="foot-h">Your table</p><a href="tablecloths.html">Tablecloths</a><a href="napkins.html">Napkins</a>${TABLE_PAGE ? `<a href="set-the-table.html">Set the table</a>` : ""}</div>
       <div><p class="foot-h">The story</p><a href="limited-edition.html">Why limited edition</a><a href="video.html">The video</a><a href="https://www.instagram.com/thewatercolouristsdaughter/" target="_blank" rel="noopener">Instagram</a></div>
-      <div><p class="foot-h">Ordering</p><a href="ordering.html">Delivery and care</a></div>
+      <div><p class="foot-h">Ordering</p><a href="ordering.html">Delivery and care</a><a href="ordering.html#contact" data-contact-link hidden>Email us</a></div>
     </nav>
     <p class="foot-small">© 2026 The Watercolourist’s Daughter. Paintings by Lindy Acton.</p>
   </div>
@@ -700,6 +701,7 @@ page("ordering.html", {
       <section aria-labelledby="o2"><h2 id="o2">Delivery</h2><p ${w("shipping")}</p></section>
       <section aria-labelledby="o3"><h2 id="o3">Caring for your linen</h2><p ${w("care")}</p></section>
       <section aria-labelledby="o4"><h2 id="o4">Limited edition</h2><p ${w("fact2_text")}</p><a class="link-quiet" href="limited-edition.html">Why limited edition</a></section>
+      <section id="contact" aria-labelledby="o5" data-contact hidden><h2 id="o5">Questions?</h2><p>Email us at <a class="contact-mail" href="ordering.html" data-contact-link data-contact-text>our contact address</a>.</p></section>
     </div>
   </div>
 </section>`,

@@ -89,6 +89,7 @@ function publicContent_() {
       free_shipping_from: num_(s.free_shipping_from),
       pickup_enabled: yes_(s.pickup_enabled),
       low_stock_at: num_(s.low_stock_at) || 0,
+      contact_email: String(s.contact_email || '').trim(),
       checkout_enabled: !!prop_('PAYFAST_MERCHANT_ID')
     }
   };
@@ -246,15 +247,21 @@ function takeStock_(lines) {
   });
 }
 
+// Where customers' replies go: the contact email, or the order-alert address if there is none.
+function replyTo_() {
+  var s = settings_();
+  return String(s.contact_email || s.order_email || '').trim() || undefined;
+}
+
 function notify_(order) {
-  var to = String(settings_().order_email || '').trim();
+  var to = String(settings_().order_email || '').trim(); // empty: no email for new orders
   var summary = 'Order ' + order.order_id + '\n\n' + order.items + '\n\nSubtotal: R' + order.subtotal +
     '\nDelivery: R' + order.shipping + ' (' + order.delivery + ')\nTotal paid: R' + order.total +
     '\n\n' + order.first_name + ' ' + order.last_name + '\n' + order.email + '\n' + String(order.phone).replace(/^'/, '') +
     (order.address ? '\n' + order.address : '');
   if (to) MailApp.sendEmail({ to: to, subject: 'New order ' + order.order_id + ': R' + order.total, body: summary });
   MailApp.sendEmail({
-    to: order.email, replyTo: to || undefined, name: 'The Watercolourist’s Daughter',
+    to: order.email, replyTo: replyTo_(), name: 'The Watercolourist’s Daughter',
     subject: 'Your order ' + order.order_id,
     body: 'Dear ' + order.first_name + ',\n\nThank you for your order. Here is what you bought:\n\n' + order.items +
       '\n\nTotal paid: R' + order.total + '\n\n' +
@@ -264,9 +271,8 @@ function notify_(order) {
 }
 
 function sentEmail_(order, tracking) {
-  var from = String(settings_().order_email || '').trim();
   MailApp.sendEmail({
-    to: order.email, replyTo: from || undefined, name: 'The Watercolourist’s Daughter',
+    to: order.email, replyTo: replyTo_(), name: 'The Watercolourist’s Daughter',
     subject: 'Your order ' + order.order_id + ' is on its way',
     body: 'Dear ' + order.first_name + ',\n\nYour order is on its way:\n\n' + order.items +
       (tracking ? '\n\nTracking number: ' + tracking : '') +

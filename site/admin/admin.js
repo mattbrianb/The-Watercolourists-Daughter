@@ -62,7 +62,7 @@
       products: state.products,
       settings: {
         shipping_fee: num(s.shipping_fee) || 0, free_shipping_from: num(s.free_shipping_from),
-        pickup_enabled: yes(s.pickup_enabled), low_stock_at: num(s.low_stock_at) || 0, checkout_enabled: false,
+        pickup_enabled: yes(s.pickup_enabled), low_stock_at: num(s.low_stock_at) || 0, contact_email: s.contact_email || "", checkout_enabled: false,
       },
     });
   }
@@ -523,7 +523,7 @@
       <form class="a-card" data-settings>
         ${D.settings.map((s) => s.key === "pickup_enabled"
           ? `<label class="a-field"><span>${esc(s.label)}</span><select name="${esc(s.key)}"><option value="yes"${yes(s.value) ? " selected" : ""}>Yes</option><option value="no"${yes(s.value) ? "" : " selected"}>No</option></select></label>`
-          : `<label class="a-field"><span>${esc(s.label)}</span><input name="${esc(s.key)}" value="${esc(s.value)}"${s.key === "order_email" ? ' type="email" autocomplete="email"' : ' inputmode="decimal"'}></label>`).join("")}
+          : `<label class="a-field"><span>${esc(s.label)}</span><input name="${esc(s.key)}" value="${esc(s.value)}"${/_email$/.test(s.key) ? ' type="email" autocomplete="email"' : ' inputmode="decimal"'}></label>`).join("")}
         <div class="a-actions"><button class="a-btn" type="submit">Save settings</button></div>
       </form>
       <div class="a-card a-note">
@@ -658,7 +658,7 @@
           <li><strong>Wording:</strong> every heading and paragraph on the website, including the Dear Reader letter.</li>
           <li><strong>Orders:</strong> see who bought what and where to send it. Mark orders as sent.</li>
           <li><strong>Waiting list:</strong> who wants to hear about the next batch.</li>
-          <li><strong>Delivery and settings:</strong> courier fee, local pick-up, and where order emails go.</li>
+          <li><strong>Delivery and settings:</strong> courier fee, local pick-up, the contact email on the website, and whether you get an email for each order.</li>
         </ul>
       </section>
       <section class="a-card">
@@ -675,7 +675,7 @@
         <ul class="a-list">
           <li>Changes show on the website within about a minute. Refresh the page to see them.</li>
           <li>You can also see everything in the Google Sheet. Edit there only if Matt shows you how.</li>
-          <li>When someone pays, you get an email and the order appears under Orders. Stock goes down by itself.</li>
+          <li>When someone pays, the order appears under Orders and stock goes down by itself. To get an email for each order too, add your address under Delivery and settings.</li>
         </ul>
       </section>`;
   }
