@@ -98,7 +98,9 @@ ok(r.ok && Object.fromEntries(r.payfast.fields).amount === "1310.00" && /napkins
 r = await post({ action: "checkout", items: [{ id: "napkins-fruit-flora-vintage", size: "large", qty: 1 }], customer, delivery: "courier", address, base });
 ok(!r.ok && /not available in that size/.test(r.error), "napkins have no second size");
 r = await post({ action: "checkout", items: [{ id: "fruit-flora-vintage", size: "large", qty: 1 }], customer, delivery: "courier", address, base });
-ok(!r.ok || Object.fromEntries(r.payfast.fields).amount === "2349.00", "one large cloth at R2 199 is under the R2 200 free-shipping line, so courier is charged");
+await admin("saveSettings", { settings: { free_shipping_from: "" } });
+r = await post({ action: "checkout", items: [{ id: "apples-lilies", size: "large", qty: 2 }], customer, delivery: "courier", address, base });
+ok(r.ok && Object.fromEntries(r.payfast.fields).amount === "4548.00", "no free delivery: a R4 398 order still pays the R150 courier");
 
 // signature matches PayFast's documented method (PHP urlencode, non-blank fields, passphrase last)
 const enc = (v) => encodeURIComponent(String(v).trim()).replace(/%20/g, "+").replace(/[!'()*~]/g, (c) => "%" + c.charCodeAt(0).toString(16).toUpperCase());

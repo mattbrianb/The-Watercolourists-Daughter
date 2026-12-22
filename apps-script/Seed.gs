@@ -127,13 +127,13 @@ var SEED = {
    "key": "fact1_title",
    "page": "Home page",
    "label": "Bottom of page, first heading",
-   "text": "Free shipping over {free_from}"
+   "text": "Courier delivery {shipping_fee}"
   },
   {
    "key": "fact1_text",
    "page": "Home page",
    "label": "Bottom of page, first text",
-   "text": "Anywhere in South Africa. Below that, courier delivery is {shipping_fee}. Local pick-up is available on request."
+   "text": "To your door, anywhere in South Africa. Local pick-up is available on request."
   },
   {
    "key": "fact2_title",
@@ -193,7 +193,7 @@ var SEED = {
    "key": "shipping",
    "page": "Product pages",
    "label": "Shipping",
-   "text": "Courier delivery in South Africa is {shipping_fee}.\nFree shipping in South Africa if your order is over {free_from}.\nLocal pick-up is available on request."
+   "text": "Courier delivery in South Africa is {shipping_fee}.\nLocal pick-up is available on request."
   },
   {
    "key": "size_small_label",
@@ -277,13 +277,13 @@ var SEED = {
  "settings": [
   {
    "key": "shipping_fee",
-   "label": "Courier fee in rand, for orders under the free-shipping amount",
+   "label": "Courier fee in rand, added to every courier order",
    "value": 150
   },
   {
    "key": "free_shipping_from",
-   "label": "Free courier delivery from this order total (rand)",
-   "value": 2200
+   "label": "Free courier delivery from this order total (leave empty for no free delivery)",
+   "value": ""
   },
   {
    "key": "pickup_enabled",
@@ -305,11 +305,6 @@ var SEED = {
   {
    "task": "Enter how many of each tablecloth and napkin set you have (leave a box empty if you don’t want it counted)",
    "where": "Products",
-   "done": ""
-  },
-  {
-   "task": "The larger tablecloth is now R2 199, just under the R2 200 free-shipping amount. Change the amount if one large cloth should ship free",
-   "where": "Settings",
    "done": ""
   },
   {

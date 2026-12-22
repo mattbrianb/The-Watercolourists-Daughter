@@ -658,7 +658,7 @@
           <li><strong>Wording:</strong> every heading and paragraph on the website, including the Dear Reader letter.</li>
           <li><strong>Orders:</strong> see who bought what and where to send it. Mark orders as sent.</li>
           <li><strong>Waiting list:</strong> who wants to hear about the next batch.</li>
-          <li><strong>Delivery and settings:</strong> courier fee, free-shipping amount, local pick-up, and where order emails go.</li>
+          <li><strong>Delivery and settings:</strong> courier fee, local pick-up, and where order emails go.</li>
         </ul>
       </section>
       <section class="a-card">

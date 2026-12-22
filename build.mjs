@@ -20,8 +20,8 @@ const DIMS = JSON.parse(readFileSync(new URL("./photos.json", import.meta.url), 
 
 // ================================================================ editable data (starting values)
 const SETTINGS = [
-  { key: "shipping_fee", label: "Courier fee in rand, for orders under the free-shipping amount", value: 150 },
-  { key: "free_shipping_from", label: "Free courier delivery from this order total (rand)", value: 2200 },
+  { key: "shipping_fee", label: "Courier fee in rand, added to every courier order", value: 150 },
+  { key: "free_shipping_from", label: "Free courier delivery from this order total (leave empty for no free delivery)", value: "" },
   { key: "pickup_enabled", label: "Offer free local pick-up at checkout (yes or no)", value: "yes" },
   { key: "low_stock_at", label: "Show “only a few left” when stock is at or below", value: 3 },
   { key: "order_email", label: "Email address that receives new orders", value: "" },
@@ -41,8 +41,8 @@ const WORDS = [
 
 I chose to share it.`],
   ["Home page", "sizes_heading", "Heading of the sizes section", "Two sizes, for four or for ten"],
-  ["Home page", "fact1_title", "Bottom of page, first heading", "Free shipping over {free_from}"],
-  ["Home page", "fact1_text", "Bottom of page, first text", "Anywhere in South Africa. Below that, courier delivery is {shipping_fee}. Local pick-up is available on request."],
+  ["Home page", "fact1_title", "Bottom of page, first heading", "Courier delivery {shipping_fee}"],
+  ["Home page", "fact1_text", "Bottom of page, first text", "To your door, anywhere in South Africa. Local pick-up is available on request."],
   ["Home page", "fact2_title", "Bottom of page, second heading", "Limited edition"],
   ["Home page", "fact2_text", "Bottom of page, second text", "Every piece comes with a certificate, stamped with our logo and signed by Georgia."],
   ["Home page", "fact3_title", "Bottom of page, third heading", "Cold wash, air dry"],
@@ -52,7 +52,7 @@ I chose to share it.`],
   ["Product pages", "napkin_details", "Details, on napkin pages", "All the napkins are a generous 50x50cm in size. I love generous!\n\nSold as a set of 4."],
   ["Product pages", "napkin_about", "Lines under every napkin description", "All the napkins are a generous 50x50cm in size.\n\nSold as a set of 4."],
   ["Product pages", "care", "Care instructions", "This soft, lightweight poly is a durable fabric. To preserve its longevity, always handle with care.\nCold wash & air dry."],
-  ["Product pages", "shipping", "Shipping", "Courier delivery in South Africa is {shipping_fee}.\nFree shipping in South Africa if your order is over {free_from}.\nLocal pick-up is available on request."],
+  ["Product pages", "shipping", "Shipping", "Courier delivery in South Africa is {shipping_fee}.\nLocal pick-up is available on request."],
   ["Sizes", "size_small_label", "Tablecloth, smaller size", "1.44m × 2.5m"],
   ["Sizes", "size_small_seats", "Tablecloth, smaller size seats", "4 to 6 seater"],
   ["Sizes", "size_large_label", "Tablecloth, larger size", "1.44m × 3m"],
@@ -134,7 +134,6 @@ const noun = (p) => (p.kind === "napkin" ? "napkins" : "tablecloth");
 
 const TODO = [
   { task: "Enter how many of each tablecloth and napkin set you have (leave a box empty if you don’t want it counted)", where: "Products", done: "" },
-  { task: "The larger tablecloth is now R2 199, just under the R2 200 free-shipping amount. Change the amount if one large cloth should ship free", where: "Settings", done: "" },
   { task: "Check the courier fee and add the email address for new orders", where: "Settings", done: "" },
   { task: "Read the Details wording on tablecloths: it still mentions a next batch, and Why limited edition says a design is never reprinted", where: "Words", done: "" },
 ];
