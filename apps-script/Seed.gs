@@ -271,7 +271,7 @@ var SEED = {
    "key": "thanks_text",
    "page": "Other pages",
    "label": "Thank-you page after paying",
-   "text": "Thank you for your order. Your payment is being confirmed, and an email with your order details is on its way."
+   "text": "Thank you for your order. We’ll email you your order details once your payment is confirmed."
   }
  ],
  "settings": [

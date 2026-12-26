@@ -92,7 +92,7 @@ And perhaps, in doing so, a little more of her will live on in all the homes her
   ["Other pages", "video_note", "Video page, line under the film", "Welcome to the beginning of The Watercolourist’s Daughter."],
   ["Other pages", "ordering_how", "Ordering page, how ordering works",
     "Choose your painting and size, add it to your bag, and pay by card on Yoco’s secure page. You’ll get an email with your order straight away, and another when it is on its way."],
-  ["Other pages", "thanks_text", "Thank-you page after paying", "Thank you for your order. Your payment is being confirmed, and an email with your order details is on its way."],
+  ["Other pages", "thanks_text", "Thank-you page after paying", "Thank you for your order. We’ll email you your order details once your payment is confirmed."],
 ].map(([page, key, label, text]) => ({ key, page, label, text }));
 
 // kind: "tablecloth" has two sizes (small, large); "napkin" has one (kept in the "small" columns).
