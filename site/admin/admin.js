@@ -202,11 +202,11 @@
     if (!PREVIEW && !D.checkout_enabled) {
       const mode = $("[data-mode]");
       mode.hidden = false;
-      mode.innerHTML = "<strong>Payments are not switched on yet.</strong> Customers can browse and fill their bag, but can’t pay until Matt connects PayFast.";
+      mode.innerHTML = "<strong>Payments are not switched on yet.</strong> Customers can browse and fill their bag, but can’t pay until Matt connects Yoco.";
     } else if (!PREVIEW && D.sandbox) {
       const mode = $("[data-mode]");
       mode.hidden = false;
-      mode.innerHTML = "<strong>Test payments.</strong> PayFast is in test mode, so no real money moves yet.";
+      mode.innerHTML = "<strong>Test payments.</strong> Yoco is in test mode: no real money moves, and customers can’t pay yet.";
     }
     const tabs = $$("[data-tab]");
     if (!wired) tabs.forEach((b) => b.addEventListener("click", () => go(b.dataset.tab)));
@@ -528,7 +528,7 @@
       </form>
       <div class="a-card a-note">
         <h2>Payments</h2>
-        <p>${PREVIEW ? "Not connected yet. Matt is setting up PayFast." : !D.checkout_enabled ? "PayFast isn’t switched on yet. Ask Matt." : D.sandbox ? "PayFast is in test mode: no real money moves." : "PayFast is live. Money from sales goes to your bank account."}</p>
+        <p>${PREVIEW ? "Not connected yet. Matt is setting up Yoco." : !D.checkout_enabled ? "Yoco isn’t switched on yet. Ask Matt." : D.sandbox ? "Yoco is in test mode: no real money moves, and customers can’t pay yet." : "Yoco is live. Money from sales goes to your bank account."}</p>
       </div>`;
   }
   function wireSettings(panel) {
@@ -666,7 +666,7 @@
         <ul class="a-list">
           <li>New photos, or a new product (it needs its own photos and page).</li>
           <li>Adding the video.</li>
-          <li>Anything about payments, PayFast or the web address.</li>
+          <li>Anything about payments, Yoco or the web address.</li>
           <li>A new starting password, if you forget yours and no one else can set one for you.</li>
         </ul>
       </section>

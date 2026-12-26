@@ -1,14 +1,14 @@
 # Going live: Matt's setup guide
 
-The site is connected to the `TWD Shop` Google Sheet. Wording, prices, stock and settings saved in the admin show on the live site for everyone. Nobody can pay yet: that needs the PayFast account (job 3).
+The site is connected to the `TWD Shop` Google Sheet. Wording, prices, stock and settings saved in the admin show on the live site for everyone. Nobody can pay yet: that needs Georgie's Yoco key (job 3).
 
-There are four jobs, in this order. Total time is about an hour, plus waiting for PayFast to approve Georgie's account.
+There are four jobs, in this order. Total time is about an hour, plus waiting for Yoco to approve the website address.
 
 | # | Job | Who | Time |
 |---|-----|-----|------|
 | 1 | Connect the Google Sheet | Matt | 15 min |
 | 2 | Put the site online (GitHub Pages) | Matt | 15 min |
-| 3 | PayFast account | **Georgie signs up**, Matt connects it | 20 min + approval |
+| 3 | Yoco online payments | **Georgie** (her Yoco account), with Matt | 15 min + approval |
 | 4 | Test one order end to end | Matt | 10 min |
 
 ---
@@ -26,12 +26,11 @@ The sheet is the shop's database: products, wording, settings, orders, waiting l
 5. Save. At the top, choose the function **`setup`** and press **Run**. Google asks for permission (it's your own script): allow it. The sheet now has six tabs filled with the starting content.
 6. **Project Settings (gear icon) → Script properties → Add**:
    - `ADMIN_PASSWORD`: a setup password, used only for the very first admin sign-in (see "Admin accounts" below)
-   - `PAYFAST_SANDBOX`: `yes` (leave the PayFast keys empty for now)
 7. **Deploy → New deployment → type: Web app**
    - Execute as: **Me**
    - Who has access: **Anyone**
    - Deploy, then copy the **Web app URL** (ends in `/exec`).
-8. Add one more script property: `WEB_APP_URL` = that URL.
+8. **Triggers (clock icon) → Add trigger**: function `checkPayments`, event source *Time-driven*, *Minutes timer*, *Every 5 minutes*. It marks an order paid even if the customer closes the page after paying.
 9. Open [`site/js/config.js`](site/js/config.js) and paste the URL between the quotes for `api`.
 
 From now on the website reads the sheet, and Georgie signs into the admin with her own username and password.
@@ -64,29 +63,30 @@ The domain is registered at Domains.co.za (Matt's account) and its DNS is in Mat
 
 When you change wording **defaults**, photos or layout in `build.mjs`, run `node build.mjs`, commit and push. Georgie's own edits live in the sheet and are never overwritten by a rebuild.
 
-## 3. PayFast
+## 3. Yoco
 
-**Georgie must do the sign-up herself**: it needs her ID, bank details and proof of address, and the money goes to her account. Go to payfast.io → Sign up → individual/sole proprietor.
+Georgie already uses Yoco for in-person sales. The website uses its **Checkout API**, and the money goes to the bank account on her Yoco profile. Keys are like passwords: never put them in this repository, a chat or a screenshot. They go only in Apps Script.
 
-Once approved, you (with her login, or her sitting with you):
+1. Georgie signs in at app.yoco.com and opens the [Checkout API integration](https://app.yoco.com/manage/yoco-connect/integration?name=checkout_api) → **How to connect**.
+2. Copy the **test secret key** (`sk_test_...`) and add it as the script property `YOCO_SECRET_KEY`. Test keys work straight away.
+3. Under **Verified Domains**, add `https://thewatercolouristsdaughter.co.za`. Yoco reviews it, and the live key stays locked until then.
+4. Do job 4 with the test key.
+5. Once the domain is approved, replace `YOCO_SECRET_KEY` with the **live secret key** (`sk_live_...`). Checkout opens to everyone within about a minute.
 
-1. PayFast dashboard → **Settings → Developer settings**: copy the **Merchant ID** and **Merchant Key**, then press **Generate passphrase**. PayFast creates it and shows it **only once**, so copy it straight into the script property below. (Generating it also switches on subscriptions and accepts PayFast's terms for them; the shop doesn't use subscriptions.) If it's lost, generate a new one and update the property. Leave *ITN Status* off: checkout sends its own notify address with every payment.
-2. Add script properties: `PAYFAST_MERCHANT_ID`, `PAYFAST_MERCHANT_KEY`, `PAYFAST_PASSPHRASE`.
-3. Keep `PAYFAST_SANDBOX` = `yes` until step 4 passes, then change it to `no`.
-
-The checkout already sends buyers to PayFast with the right total and signature (checked against PayFast's own test system), and PayFast tells the sheet when a payment goes through: the order turns to **Paid**, stock goes down, and Georgie and the buyer both get an email.
+The key itself decides the mode: with a test key, shoppers still see "Online payment is being set up". With no key, checkout is off.
 
 ## 4. Test one order
 
-With `PAYFAST_SANDBOX` = `yes`, buy a tablecloth on the live site. PayFast's sandbox lets you "pay" with test funds. Then check:
+With the test key in place, open https://thewatercolouristsdaughter.co.za/?testpay and buy something in that tab. Use the test card shown in Yoco's *How to connect* page. Then check:
 
-- The order appears in the admin under **Orders** as **Paid** (refresh after a minute).
-- Stock went down (if a count was set).
-- The order email arrived at the address in **Delivery and settings**.
+- The thank-you page says the payment has been received.
+- The order appears in the admin under **Orders** as **Paid**, with a note saying it was a test.
+- Stock went down (if a count was set). Put it back afterwards, and set the test order to Cancelled.
+- The confirmation email arrived.
 
-If the order stays on **Awaiting payment**, PayFast's notice didn't reach the script: open Apps Script → **Executions** to see why, and make sure `WEB_APP_URL` is the `/exec` URL.
+If an order stays on **Awaiting payment**, open Apps Script → **Executions** to see why, and check the `checkPayments` trigger is there. Payment pages expire after 2 hours; orders not paid by then turn to **Payment failed**.
 
-Then set `PAYFAST_SANDBOX` to `no`, and do one real purchase of the cheapest item and refund it from the PayFast dashboard.
+After switching to the live key, do one real purchase of the cheapest item and refund it in the Yoco app.
 
 ---
 
@@ -103,4 +103,4 @@ Then set `PAYFAST_SANDBOX` to `no`, and do one real purchase of the cheapest ite
 
 ## Testing locally
 
-`node dev/server.mjs` runs the site at http://localhost:8767 with the real `Code.gs` against a pretend sheet (`dev/data.json`), using PayFast's public sandbox test merchant. First admin sign-in: any username with the password `test` (accounts reset when the server restarts). `node dev/test-flow.mjs` runs checks on checkout, stock, payments, the admin and the waiting list.
+`node dev/server.mjs` runs the site at http://localhost:8767 with the real `Code.gs` against a pretend sheet (`dev/data.json`), and a pretend Yoco. First admin sign-in: any username with the password `test` (accounts reset when the server restarts). `node dev/test-flow.mjs` runs checks on checkout, stock, payments, the admin and the waiting list.

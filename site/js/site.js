@@ -339,9 +339,15 @@
     $("[data-sum-total]").textContent = rand(sub + ship);
   }
 
+  // With a Yoco test key, checkout opens only in a tab that was opened with ?testpay, never for shoppers.
+  const params = new URLSearchParams(location.search);
+  if (params.has("testpay")) try { sessionStorage.setItem("twd-testpay", "1"); } catch {}
+  const testPay = () => { try { return sessionStorage.getItem("twd-testpay") === "1"; } catch { return false; } };
+  const canPay = () => API && (C.settings.checkout_enabled || (C.settings.checkout_test && testPay()));
+
   $("[data-checkout]")?.addEventListener("click", () => {
     const note = $("[data-bag-ship]");
-    if (!API || !C.settings.checkout_enabled) {
+    if (!canPay()) {
       note.textContent = "Online payment is being set up. Your bag is saved on this device until checkout opens.";
       return;
     }
@@ -364,7 +370,7 @@
       return;
     }
     const btn = $("[data-pay]");
-    btn.disabled = true; btn.textContent = "Taking you to PayFast…";
+    btn.disabled = true; btn.textContent = "Taking you to Yoco…";
     try {
       const f = Object.fromEntries(new FormData(co));
       const r = await post({
@@ -377,14 +383,10 @@
       });
       if (!r.ok) throw new Error(r.error || "Checkout could not start.");
       store.set("twd-last-order", r.order);
-      const form = document.createElement("form");
-      form.method = "post"; form.action = r.payfast.url;
-      r.payfast.fields.forEach(([k, v]) => { const i = document.createElement("input"); i.type = "hidden"; i.name = k; i.value = v; form.append(i); });
-      document.body.append(form);
-      form.submit();
+      location.assign(r.pay_url);
     } catch (ex) {
       err.textContent = ex.message && !/fetch|network/i.test(ex.message) ? ex.message : "That didn’t go through. Please check your connection and try again.";
-      btn.disabled = false; btn.textContent = "Pay securely with PayFast";
+      btn.disabled = false; btn.textContent = "Pay securely with Yoco";
     }
   });
 
@@ -393,11 +395,32 @@
     return r.json();
   }
 
+  // ================================================================ back from Yoco without paying
+  if (params.get("payment") === "failed") {
+    const out = $("[data-pay-failed]");
+    if (out) out.hidden = false;
+  }
+  // the browser can bring this page back as it was left: make the button usable again
+  window.addEventListener("pageshow", (e) => { const b = $("[data-pay]"); if (e.persisted && b) { b.disabled = false; b.textContent = "Pay securely with Yoco"; } });
+
   // ================================================================ thank-you page
+  // The shop asks Yoco whether the payment went through; it can take a few seconds to show.
+  async function confirmPaid(order) {
+    const out = $("[data-order-paid]");
+    out.textContent = "Confirming your payment…";
+    for (const wait of [0, 3000, 6000]) {
+      await new Promise((done) => setTimeout(done, wait));
+      try {
+        const r = await post({ action: "confirm", order });
+        if (r.ok && r.paid) { out.textContent = "Your payment has been received."; return; }
+      } catch { /* try again */ }
+    }
+    out.textContent = "Your payment is still being confirmed. We’ll email you as soon as it comes through, so please don’t pay again.";
+  }
   const ref = $("[data-order-ref]");
   if (ref) {
     const order = new URLSearchParams(location.search).get("order");
-    if (order) { ref.textContent = `Your order number is ${order}.`; store.del("twd-bag"); }
+    if (order) { ref.textContent = `Your order number is ${order}.`; store.del("twd-bag"); if (API) confirmPaid(order); }
   }
 
   // ================================================================ flip cards: hover turns them on a mouse, the button on touch

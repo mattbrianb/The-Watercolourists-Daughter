@@ -3,17 +3,16 @@
  * Lives inside the Google Sheet (Extensions > Apps Script). The sheet is the database:
  *   Products, Words, Settings, Orders, Waiting list, To do.
  * The website reads content from it, the admin portal edits it, checkout writes orders,
- * and PayFast's payment notice (ITN) marks orders paid and takes stock off.
+ * and Yoco is asked whether each order was paid before it is marked Paid and stock comes off.
  *
  * Script properties (Project Settings > Script properties), set by Matt:
  *   ADMIN_PASSWORD        only for the very first admin sign-in, before any accounts exist
  *   ADMIN_USERS           written by the script: admin accounts, with passwords stored hashed.
  *                         Delete it to start the accounts again (then sign in with ADMIN_PASSWORD).
- *   PAYFAST_MERCHANT_ID   from the PayFast dashboard
- *   PAYFAST_MERCHANT_KEY  from the PayFast dashboard
- *   PAYFAST_PASSPHRASE    the passphrase set in PayFast > Settings > Developer settings
- *   PAYFAST_SANDBOX       "yes" while testing, "no" when live
- *   WEB_APP_URL           this script's /exec URL after deploying (used for PayFast's notify URL)
+ *   YOCO_SECRET_KEY       the secret key from the Yoco app. sk_test_... = test payments, sk_live_... = real money.
+ *
+ * Triggers (clock icon): checkPayments, every 5 minutes. It asks Yoco about unpaid orders, so an order
+ * is marked paid even if the customer closes the page before coming back to the site.
  */
 
 var TZ = 'Africa/Johannesburg';
@@ -21,12 +20,13 @@ var HEAD = {
   'Products': ['id', 'kind', 'name', 'script', 'description', 'price_small', 'price_large', 'stock_small', 'stock_large', 'visible'],
   'Words': ['key', 'page', 'label', 'text'],
   'Settings': ['key', 'label', 'value'],
-  'Orders': ['order_id', 'created', 'status', 'first_name', 'last_name', 'email', 'phone', 'delivery', 'address', 'items', 'subtotal', 'shipping', 'total', 'payfast_payment_id', 'paid_at', 'notes', 'tracking', 'items_json'],
+  'Orders': ['order_id', 'created', 'status', 'first_name', 'last_name', 'email', 'phone', 'delivery', 'address', 'items', 'subtotal', 'shipping', 'total', 'payment_id', 'paid_at', 'notes', 'tracking', 'items_json', 'checkout_id'],
   'Waiting list': ['created', 'email', 'product', 'size', 'notified'],
   'To do': ['task', 'where', 'done']
 };
 var STATUSES = ['Awaiting payment', 'Paid', 'Sent', 'Collected', 'Cancelled', 'Payment failed'];
 var SIZES = ['small', 'large'];
+var YOCO = 'https://payments.yoco.com/api';
 
 // ------------------------------------------------------------------ setup (run once from the editor)
 function setup() {
@@ -61,9 +61,9 @@ function doGet(e) {
 
 function doPost(e) {
   try {
-    if (e.parameter && e.parameter.action === 'itn') return text_(itn_(e));
     var body = JSON.parse((e.postData && e.postData.contents) || '{}');
     if (body.action === 'checkout') return json_(checkout_(body));
+    if (body.action === 'confirm') return json_(confirm_(body));
     if (body.action === 'waitlist') return json_(waitlist_(body));
     if (body.action === 'admin') return json_(admin_(body));
     return json_({ ok: false, error: 'Unknown action' });
@@ -90,7 +90,8 @@ function publicContent_() {
       pickup_enabled: yes_(s.pickup_enabled),
       low_stock_at: num_(s.low_stock_at) || 0,
       contact_email: String(s.contact_email || '').trim(),
-      checkout_enabled: !!prop_('PAYFAST_MERCHANT_ID')
+      checkout_enabled: payMode_() === 'live',
+      checkout_test: payMode_() === 'test' // with a test key, only a browser opened with ?testpay can check out
     }
   };
   cache.put('content', JSON.stringify(out), 60);
@@ -108,10 +109,12 @@ function productOut_(p) {
 
 // ------------------------------------------------------------------ checkout
 function checkout_(b) {
-  if (!prop_('PAYFAST_MERCHANT_ID')) return { ok: false, error: 'Online payment is not switched on yet.' };
+  if (!payMode_()) return { ok: false, error: 'Online payment is not switched on yet.' };
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
+  var orderId, checkout;
   try {
+    orderColumns_();
     var products = {};
     table_('Products').forEach(function (p) { products[p.id] = productOut_(p); });
     var s = settings_();
@@ -152,7 +155,7 @@ function checkout_(b) {
     var base = String(b.base || '');
     if (!/^https?:\/\/[^\s]+\/$/.test(base)) return { ok: false, error: 'Checkout could not start. Please refresh the page and try again.' };
 
-    var orderId = 'TWD-' + Utilities.formatDate(new Date(), TZ, 'yyMMdd') + '-' + Math.floor(1000 + Math.random() * 9000);
+    orderId = 'TWD-' + Utilities.formatDate(new Date(), TZ, 'yyMMdd') + '-' + Math.floor(1000 + Math.random() * 9000);
     append_('Orders', {
       order_id: orderId, created: now_(), status: 'Awaiting payment',
       first_name: first, last_name: last, email: email, phone: phone,
@@ -161,73 +164,110 @@ function checkout_(b) {
       subtotal: subtotal, shipping: shipping, total: total, items_json: JSON.stringify(lines)
     });
 
-    var sandbox = yes_(prop_('PAYFAST_SANDBOX'));
-    var fields = [
-      ['merchant_id', prop_('PAYFAST_MERCHANT_ID')],
-      ['merchant_key', prop_('PAYFAST_MERCHANT_KEY')],
-      ['return_url', base + 'thank-you.html?order=' + orderId],
-      ['cancel_url', base + 'index.html#bag'],
-      ['notify_url', webAppUrl_() + '?action=itn'],
-      ['name_first', first],
-      ['name_last', last],
-      ['email_address', email],
-      ['m_payment_id', orderId],
-      ['amount', total.toFixed(2)],
-      ['item_name', ('The Watercolourist’s Daughter ' + orderId).slice(0, 100)],
-      ['item_description', lines.map(function (l) { return l.qty + ' x ' + l.name + ' ' + l.label; }).join(', ').slice(0, 255)]
-    ];
-    fields.push(['signature', signature_(fields, prop_('PAYFAST_PASSPHRASE'))]);
-    return {
-      ok: true, order: orderId,
-      payfast: { url: (sandbox ? 'https://sandbox.payfast.co.za' : 'https://www.payfast.co.za') + '/eng/process', fields: fields }
+    var shown = lines.map(function (l) {
+      return { displayName: l.name + ' (' + l.label + ')', quantity: l.qty, pricingDetails: { price: cents_(l.price) } };
+    });
+    if (shipping) shown.push({ displayName: 'Courier delivery', quantity: 1, pricingDetails: { price: cents_(shipping) } });
+    checkout = {
+      amount: cents_(total), currency: 'ZAR',
+      successUrl: base + 'thank-you.html?order=' + orderId,
+      cancelUrl: base + 'index.html#bag',
+      failureUrl: base + 'index.html?payment=failed#bag',
+      clientReferenceId: orderId, metadata: { order: orderId }, lineItems: shown,
+      expiresAt: new Date(Date.now() + 2 * 3600 * 1000).toISOString()
     };
   } finally {
     lock.releaseLock();
   }
+
+  // Yoco makes the payment page; its id is kept with the order so we can ask about it later
+  try {
+    var made = yoco_('post', '/checkouts', checkout, orderId);
+    if (!made.id || !/^https:\/\//.test(made.redirectUrl || '')) throw new Error('Yoco sent no payment page');
+    patchOrder_(orderId, { checkout_id: String(made.id) });
+    return { ok: true, order: orderId, pay_url: made.redirectUrl };
+  } catch (err) {
+    console.error(orderId + ': ' + (err.message || err));
+    patchOrder_(orderId, { status: 'Payment failed', notes: 'The payment page could not be opened, so the customer was not charged.' });
+    return { ok: false, error: 'The payment page could not be opened, and you have not been charged. Please try again in a minute.' };
+  }
 }
 
-// ------------------------------------------------------------------ PayFast payment notice (ITN)
-function itn_(e) {
-  var raw = (e.postData && e.postData.contents) || '';
-  var pairs = raw.split('&').filter(String).map(function (kv) {
-    var i = kv.indexOf('=');
-    return [decodeURIComponent(kv.slice(0, i)), decodeURIComponent(kv.slice(i + 1).replace(/\+/g, ' '))];
+// ------------------------------------------------------------------ Yoco
+// Nothing the browser says is trusted: an order is Paid only when Yoco itself says so, for the right amount.
+// (Yoco's webhooks aren't used: Apps Script answers every call with a redirect, which Yoco may count as a failure.)
+function payMode_() { var m = /^sk_(test|live)_/.exec(prop_('YOCO_SECRET_KEY').trim()); return m ? m[1] : ''; }
+function cents_(rand) { return Math.round(Number(rand) * 100); }
+function yoco_(method, path, body, idempotencyKey) {
+  var o = { method: method, contentType: 'application/json', muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + prop_('YOCO_SECRET_KEY').trim() } };
+  if (body) o.payload = JSON.stringify(body);
+  if (idempotencyKey) o.headers['Idempotency-Key'] = idempotencyKey;
+  var r = UrlFetchApp.fetch(YOCO + path, o), code = r.getResponseCode();
+  if (code < 200 || code > 299) throw new Error('Yoco answered ' + code + ': ' + r.getContentText().slice(0, 300));
+  return JSON.parse(r.getContentText());
+}
+function findOrder_(id) { return table_('Orders').filter(function (o) { return o.order_id === id; })[0]; }
+function patchOrder_(id, patch) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try { var o = findOrder_(id); if (o) update_('Orders', o._row, patch); } finally { lock.releaseLock(); }
+}
+// Sheets made before Yoco are missing two columns: add them at the end.
+function orderColumns_() {
+  var sh = sheet_('Orders'), h = headers_(sh);
+  ['payment_id', 'checkout_id'].forEach(function (k) {
+    if (h.indexOf(k) < 0) { sh.getRange(1, h.length + 1, 1, 1).setValues([[k]]); h.push(k); }
   });
-  var data = {};
-  pairs.forEach(function (p) { data[p[0]] = p[1]; });
-  var unsigned = pairs.filter(function (p) { return p[0] !== 'signature'; });
+}
 
-  // 1. the signature must match
-  if (signature_(unsigned, prop_('PAYFAST_PASSPHRASE'), true) !== data.signature) return 'bad signature';
-  // 2. it must be for this merchant
-  if (String(data.merchant_id) !== String(prop_('PAYFAST_MERCHANT_ID'))) return 'wrong merchant';
-  // 3. PayFast must confirm it sent it
-  var host = yes_(prop_('PAYFAST_SANDBOX')) ? 'https://sandbox.payfast.co.za' : 'https://www.payfast.co.za';
-  var check = UrlFetchApp.fetch(host + '/eng/query/validate', {
-    method: 'post', contentType: 'application/x-www-form-urlencoded', payload: paramString_(unsigned, true), muteHttpExceptions: true
-  }).getContentText().trim();
-  if (check !== 'VALID') return 'not valid';
+// The thank-you page asks this. It answers only whether the order is paid.
+function confirm_(b) {
+  var id = String(b.order || '');
+  if (!/^TWD-\d{6}-\d{4}$/.test(id)) return { ok: false, error: 'Order not found.' };
+  var order = findOrder_(id);
+  if (!order) return { ok: false, error: 'Order not found.' };
+  return { ok: true, paid: settle_(order) };
+}
+
+// Runs every 5 minutes (see Triggers): looks up recent orders still waiting for payment.
+function checkPayments() {
+  if (!payMode_()) return;
+  var since = Utilities.formatDate(new Date(Date.now() - 3 * 24 * 3600 * 1000), TZ, 'yyyy-MM-dd HH:mm');
+  table_('Orders').forEach(function (o) {
+    if (o.status !== 'Awaiting payment' || !o.checkout_id || String(o.created) < since) return;
+    try { settle_(o); } catch (err) { console.error(o.order_id + ': ' + (err.message || err)); }
+  });
+}
+
+// Asks Yoco about one order and records the answer. Returns true when it is paid.
+function settle_(order) {
+  var open = function (o) { return o.status === 'Awaiting payment' || o.status === 'Payment failed'; };
+  if (!open(order)) return order.status !== 'Cancelled';
+  if (!order.checkout_id || !payMode_()) return false;
+  var c = yoco_('get', '/checkouts/' + encodeURIComponent(order.checkout_id));
+  if (c.status !== 'completed' && c.status !== 'expired') return false;
 
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
-    var order = table_('Orders').filter(function (o) { return o.order_id === data.m_payment_id; })[0];
-    if (!order) return 'no order';
-    if (order.status !== 'Awaiting payment' && order.status !== 'Payment failed') return 'already done';
-    // 4. the amount must match the order
-    if (Math.abs(Number(data.amount_gross) - Number(order.total)) > 0.01) {
-      update_('Orders', order._row, { notes: 'PayFast amount ' + data.amount_gross + ' did not match the order total. Check before sending.' });
-      return 'amount mismatch';
+    var o = findOrder_(order.order_id); // read again: another check may have got here first
+    if (!o) return false;
+    if (!open(o)) return o.status !== 'Cancelled';
+    if (c.status === 'expired') {
+      if (o.status !== 'Payment failed') update_('Orders', o._row, { status: 'Payment failed' });
+      return false;
     }
-    if (data.payment_status !== 'COMPLETE') {
-      update_('Orders', order._row, { status: 'Payment failed', payfast_payment_id: data.pf_payment_id || '' });
-      return 'not complete';
+    if (Number(c.amount) !== cents_(o.total) || c.currency !== 'ZAR') {
+      update_('Orders', o._row, { notes: 'Yoco took ' + c.currency + ' ' + (Number(c.amount) / 100).toFixed(2) + ', which does not match the order total. Check before sending.' });
+      return false;
     }
-    update_('Orders', order._row, { status: 'Paid', payfast_payment_id: data.pf_payment_id || '', paid_at: now_() });
-    takeStock_(JSON.parse(order.items_json || '[]'));
+    var patch = { status: 'Paid', payment_id: String(c.paymentId || ''), paid_at: now_() };
+    if (c.processingMode !== 'live') patch.notes = 'TEST payment: no real money. Do not send.';
+    update_('Orders', o._row, patch);
+    takeStock_(JSON.parse(o.items_json || '[]'));
     CacheService.getScriptCache().remove('content');
-    notify_(order);
-    return 'ok';
+    try { notify_(o); } catch (err) { console.error(o.order_id + ' email: ' + (err.message || err)); }
+    return true;
   } finally {
     lock.releaseLock();
   }
@@ -474,8 +514,8 @@ function adminOp_(b) {
       waitlist: table_('Waiting list').map(function (w) { return { row: w._row, created: String(w.created), email: w.email, product: w.product, size: w.size, notified: yes_(w.notified) }; }),
       todo: table_('To do').map(function (t) { return { row: t._row, task: t.task, where: t.where, done: yes_(t.done) }; }),
       statuses: STATUSES,
-      checkout_enabled: !!prop_('PAYFAST_MERCHANT_ID'),
-      sandbox: yes_(prop_('PAYFAST_SANDBOX'))
+      checkout_enabled: !!payMode_(),
+      sandbox: payMode_() === 'test'
     };
   }
   if (b.op === 'saveProduct') {
@@ -541,24 +581,6 @@ function adminOp_(b) {
   return { ok: false, error: 'Unknown admin action' };
 }
 
-// ------------------------------------------------------------------ PayFast signature
-function pfEncode_(v) {
-  return encodeURIComponent(String(v).trim()).replace(/%20/g, '+').replace(/[!'()*~]/g, function (c) {
-    return '%' + c.charCodeAt(0).toString(16).toUpperCase();
-  });
-}
-// Checkout signs only the non-blank fields; the ITN signs every posted field, blanks included.
-function paramString_(pairs, keepBlank) {
-  return pairs.filter(function (p) { return keepBlank || (p[1] !== '' && p[1] != null); }).map(function (p) { return p[0] + '=' + pfEncode_(p[1]); }).join('&');
-}
-function signature_(pairs, passphrase, keepBlank) {
-  var str = paramString_(pairs.filter(function (p) { return p[0] !== 'signature'; }), keepBlank);
-  if (passphrase) str += '&passphrase=' + pfEncode_(passphrase);
-  return Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, str, Utilities.Charset.UTF_8).map(function (b) {
-    return ('0' + (b & 0xff).toString(16)).slice(-2);
-  }).join('');
-}
-
 // ------------------------------------------------------------------ sheet helpers
 function sheet_(name) { return SpreadsheetApp.getActiveSpreadsheet().getSheetByName(name); }
 function headers_(sh) { return sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String); }
@@ -595,9 +617,7 @@ function settings_() {
 
 // ------------------------------------------------------------------ small helpers
 function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
-function text_(s) { return ContentService.createTextOutput(String(s)).setMimeType(ContentService.MimeType.TEXT); }
 function prop_(k) { return PropertiesService.getScriptProperties().getProperty(k) || ''; }
-function webAppUrl_() { return prop_('WEB_APP_URL') || ScriptApp.getService().getUrl(); }
 function now_() { return Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm'); }
 function num_(v) { if (v === '' || v == null) return null; var n = Number(String(v).replace(/[R\s,]/g, '')); return isNaN(n) ? null : n; }
 function yes_(v) { return v === true || /^(yes|y|true|1)$/i.test(String(v == null ? '' : v).trim()); }

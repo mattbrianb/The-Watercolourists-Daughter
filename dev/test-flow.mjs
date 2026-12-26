@@ -1,13 +1,9 @@
 // End-to-end test of the shop back end through the local dev server.
 //   node dev/server.mjs   (in another terminal)   then   node dev/test-flow.mjs
-import { createHash } from "node:crypto";
 const API = process.env.API || "http://localhost:8767/api";
-const post = async (body, form) => {
-  const r = await fetch(form ? `${API}?action=itn` : API, form
-    ? { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body }
-    : { method: "POST", body: JSON.stringify(body) });
-  return form ? r.text() : r.json();
-};
+const post = async (body) => (await fetch(API, { method: "POST", body: JSON.stringify(body) })).json();
+const yoco = async (q = "") => (await fetch(API.replace("/api", `/__yoco?${q}`))).json(); // the pretend Yoco
+const charged = async (r) => (await yoco()).find((c) => c.clientReferenceId === r.order) || {};
 let fails = 0;
 const ok = (cond, msg) => { console.log(`${cond ? "PASS" : "FAIL"}  ${msg}`); if (!cond) fails++; };
 let token = "";
@@ -17,8 +13,8 @@ const login = (username, password) => post({ action: "admin", op: "login", usern
 // content
 const content = await (await fetch(`${API}?action=content`)).json();
 ok(content.ok && content.products.length === 6 && content.products.filter((p) => p.kind === "napkin").length === 3, "public content lists 3 tablecloths and 3 napkin sets");
-ok(content.settings.checkout_enabled === true, "checkout is enabled with sandbox keys");
-ok(!JSON.stringify(content).includes("46f0cd694581a"), "content never exposes the merchant key");
+ok(content.settings.checkout_enabled === false && content.settings.checkout_test === true, "with a test key, checkout is closed to shoppers and open for testing");
+ok(!JSON.stringify(content).includes("sk_test"), "content never exposes the Yoco key");
 
 // admin accounts (a fresh server has none: the first sign-in uses the setup password "test")
 ok((await post({ action: "admin", op: "load" })).auth === false, "no session: refused");
@@ -91,45 +87,59 @@ ok(!r.ok && /sold out/.test(r.error), "sold-out size cannot be bought");
 r = await post({ action: "checkout", items: [{ id: "fruit-flora-vintage", size: "small", qty: 3 }], customer, delivery: "courier", address, base });
 ok(!r.ok && /Only 2/.test(r.error), "cannot buy more than in stock");
 r = await post({ action: "checkout", items: [{ id: "fruit-flora-vintage", size: "small", qty: 1, price: 1 }], customer, delivery: "courier", address, base });
-const f = Object.fromEntries(r.payfast?.fields || []);
-ok(r.ok && f.amount === "2049.00", `price comes from the sheet, plus R150 courier (got ${f.amount})`);
-ok(r.payfast?.url === "https://sandbox.payfast.co.za/eng/process", "sends to the PayFast sandbox");
+let c = await charged(r);
+ok(r.ok && c.amount === 204900 && c.currency === "ZAR", `price comes from the sheet, plus R150 courier (got ${c.amount} cents)`);
+ok(r.pay_url === c.redirectUrl && !JSON.stringify(r).includes("sk_test"), "sends the buyer to Yoco's page without exposing the key");
+ok(c.lineItems.length === 2 && c.lineItems[1].displayName === "Courier delivery" && c.lineItems.reduce((n, l) => n + l.quantity * l.pricingDetails.price, 0) === c.amount, "Yoco shows the courier fee as its own line, and the lines add up");
+ok(c.successUrl === `${base}thank-you.html?order=${r.order}` && /payment=failed/.test(c.failureUrl), "the buyer comes back to the right pages");
 r = await post({ action: "checkout", items: [{ id: "fruit-flora-vintage", size: "small", qty: 1 }, { id: "apples-lilies", size: "large", qty: 1 }], customer, delivery: "pickup", address: {}, base });
-ok(r.ok && Object.fromEntries(r.payfast.fields).amount === "4098.00", "pick-up needs no address and costs nothing");
+ok(r.ok && (await charged(r)).amount === 409800, "pick-up needs no address and costs nothing");
 r = await post({ action: "checkout", items: [{ id: "napkins-fruit-flora-vintage", size: "small", qty: 2 }], customer, delivery: "courier", address, base });
-ok(r.ok && Object.fromEntries(r.payfast.fields).amount === "1310.00" && /napkins, set of 4 50cm x 50cm/.test(Object.fromEntries(r.payfast.fields).item_description), "two napkin sets are R1 160 plus courier, named as napkins");
+c = await charged(r);
+ok(r.ok && c.amount === 131000 && /napkins, set of 4 \(50cm x 50cm\)/.test(c.lineItems[0].displayName), "two napkin sets are R1 160 plus courier, named as napkins");
 r = await post({ action: "checkout", items: [{ id: "napkins-fruit-flora-vintage", size: "large", qty: 1 }], customer, delivery: "courier", address, base });
 ok(!r.ok && /not available in that size/.test(r.error), "napkins have no second size");
 r = await post({ action: "checkout", items: [{ id: "fruit-flora-vintage", size: "large", qty: 1 }], customer, delivery: "courier", address, base });
 await admin("saveSettings", { settings: { free_shipping_from: "" } });
 r = await post({ action: "checkout", items: [{ id: "apples-lilies", size: "large", qty: 2 }], customer, delivery: "courier", address, base });
-ok(r.ok && Object.fromEntries(r.payfast.fields).amount === "4548.00", "no free delivery: a R4 398 order still pays the R150 courier");
+ok(r.ok && (await charged(r)).amount === 454800, "no free delivery: a R4 398 order still pays the R150 courier");
 
-// signature matches PayFast's documented method (PHP urlencode, non-blank fields, passphrase last)
-const enc = (v) => encodeURIComponent(String(v).trim()).replace(/%20/g, "+").replace(/[!'()*~]/g, (c) => "%" + c.charCodeAt(0).toString(16).toUpperCase());
-const sig = (pairs, keepBlank) => createHash("md5").update(pairs.filter(([k, v]) => k !== "signature" && (keepBlank || v !== "")).map(([k, v]) => `${k}=${enc(v)}`).join("&")).digest("hex"); // shared sandbox merchant: no passphrase
-const first = await post({ action: "checkout", items: [{ id: "fruit-flora-vintage", size: "small", qty: 1 }], customer, delivery: "courier", address, base });
-const ff = first.payfast.fields;
-ok(Object.fromEntries(ff).signature === sig(ff), "checkout signature is correct");
+// payment: only Yoco's own answer marks an order paid
+const buy = () => post({ action: "checkout", items: [{ id: "fruit-flora-vintage", size: "small", qty: 1 }], customer, delivery: "courier", address, base });
+const confirm = (order) => post({ action: "confirm", order });
+const statusOf = async (id) => (await admin("load")).orders.find((o) => o.order_id === id);
+const first = await buy(), orderId = first.order, checkoutId = (await charged(first)).id;
+r = await confirm(orderId);
+ok(r.ok && r.paid === false && (await statusOf(orderId)).status === "Awaiting payment", "opening the thank-you page without paying does not mark an order paid");
+ok((await confirm("TWD-000000-0000")).ok === false && (await confirm("<x>")).ok === false, "a made-up order number is refused");
+await yoco(`id=${checkoutId}&status=completed&amount=100`);
+r = await confirm(orderId);
+ok(r.paid === false && /does not match/.test((await statusOf(orderId)).notes), "a wrong amount is not marked paid, and is flagged");
+await yoco(`id=${checkoutId}&amount=204900`);
+r = await Promise.all([confirm(orderId), confirm(orderId)]);
+ok(r.every((x) => x.paid === true) && Object.keys(r[0]).sort().join() === "ok,paid", "a completed payment marks the order paid, and says nothing else about it");
+await yoco("check=1"); await confirm(orderId);
+ok(/TEST payment/.test((await statusOf(orderId)).notes), "a test payment is labelled so it isn't sent");
 
-// payment notice (ITN) as PayFast would send it
-const orderId = first.order;
-const itn = [
-  ["m_payment_id", orderId], ["pf_payment_id", "1234567"], ["payment_status", "COMPLETE"],
-  ["item_name", Object.fromEntries(ff).item_name], ["item_description", ""], ["amount_gross", "2049.00"], ["amount_fee", "-47.13"], ["amount_net", "2001.87"],
-  ["custom_str1", ""], ["custom_int1", ""], ["name_first", "Test"], ["name_last", "Buyer"], ["email_address", "buyer@example.com"], ["merchant_id", "10000100"],
-];
-const body = (pairs) => pairs.map(([k, v]) => `${k}=${enc(v)}`).join("&");
-ok((await post(body([...itn, ["signature", "0000"]]), true)) === "bad signature", "a forged notice is ignored");
-const tampered = itn.map(([k, v]) => [k, k === "amount_gross" ? "1.00" : v]);
-ok((await post(body([...tampered, ["signature", sig(tampered, true)]]), true)) === "amount mismatch", "a wrong amount is not marked paid");
-ok((await post(body([...itn, ["signature", sig(itn, true)]]), true)) === "ok", "a real notice marks the order paid");
-ok((await post(body([...itn, ["signature", sig(itn, true)]]), true)) === "already done", "a repeated notice does nothing twice");
+const mailNow = await (await fetch(API.replace("/api", "/__mail"))).json();
+ok(mailNow.filter((m) => m.to === "buyer@example.com" && m.subject.includes(orderId)).length === 1, "checking again does not email or count stock twice");
+
+const exp = await buy();
+await yoco(`id=${(await charged(exp)).id}&status=expired&check=1`);
+ok((await statusOf(exp.order)).status === "Payment failed", "an abandoned payment page is closed off as Payment failed");
+await yoco("down=1");
+r = await buy();
+ok(!r.ok && /not been charged/.test(r.error) && !/500|down/.test(r.error), "if Yoco is down, the buyer gets a clear message");
+await yoco("down=0");
 
 const after = await admin("load");
 const order = after.orders.find((o) => o.order_id === orderId);
 ok(order?.status === "Paid", "order shows as Paid in the admin");
 ok(after.products.find((p) => p.id === "fruit-flora-vintage").stock.small === 1, "stock went from 2 to 1");
+// the customer pays, then closes the page: the 5-minute check finds it
+const closed = await post({ action: "checkout", items: [{ id: "napkins-apples-lilies", size: "small", qty: 1 }], customer, delivery: "courier", address, base });
+await yoco(`id=${(await charged(closed)).id}&status=completed&check=1`);
+ok((await statusOf(closed.order)).status === "Paid", "an order is marked paid even if the customer never comes back to the site");
 const mail = await (await fetch(API.replace("/api", "/__mail"))).json();
 ok(mail.some((m) => m.to === "orders@example.com" && m.subject.includes(orderId)), "Georgie gets an order email");
 ok(mail.some((m) => m.to === "buyer@example.com"), "the buyer gets a confirmation email");

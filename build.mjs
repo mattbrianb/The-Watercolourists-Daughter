@@ -91,7 +91,7 @@ And perhaps, in doing so, a little more of her will live on in all the homes her
   ["Other pages", "batch_intro", "Limited edition page, above what is left", "This is what is left of the first release."],
   ["Other pages", "video_note", "Video page, line under the film", "Welcome to the beginning of The Watercolourist’s Daughter."],
   ["Other pages", "ordering_how", "Ordering page, how ordering works",
-    "Choose your painting and size, add it to your bag, and pay on PayFast’s secure page by card or instant EFT. You’ll get an email with your order straight away, and another when it is on its way."],
+    "Choose your painting and size, add it to your bag, and pay by card on Yoco’s secure page. You’ll get an email with your order straight away, and another when it is on its way."],
   ["Other pages", "thanks_text", "Thank-you page after paying", "Thank you for your order. Your payment is being confirmed, and an email with your order details is on its way."],
 ].map(([page, key, label, text]) => ({ key, page, label, text }));
 
@@ -315,6 +315,7 @@ const footer = `<footer class="foot" id="site-footer">
   <div class="bag-in">
     <div class="bag-top"><h2 data-bag-title>Your bag</h2><button type="button" class="bag-close" data-bag-close>Close</button></div>
     <div data-bag-view>
+      <p class="form-error" data-pay-failed role="alert" hidden>That payment didn’t go through, so your order hasn’t been placed. Your bag is still here if you’d like to try again.</p>
       <ul class="bag-list" data-bag-list></ul>
       <p class="bag-empty" data-bag-empty>Your bag is empty.</p>
       <div class="bag-foot" data-bag-foot hidden>
@@ -354,8 +355,8 @@ const footer = `<footer class="foot" id="site-footer">
         <p class="sum-total"><span>Total</span><span data-sum-total></span></p>
       </div>
       <p class="form-error" data-checkout-error role="alert"></p>
-      <button type="submit" class="btn btn-solid btn-wide" data-pay>Pay securely with PayFast</button>
-      <p class="bag-note">You’ll pay on PayFast’s secure page by card or instant EFT, then come back here.</p>
+      <button type="submit" class="btn btn-solid btn-wide" data-pay>Pay securely with Yoco</button>
+      <p class="bag-note">You’ll pay by card on Yoco’s secure page, then come back here.</p>
     </form>
   </div>
 </aside>
@@ -763,6 +764,7 @@ page("thank-you.html", {
       <h1 id="ty-h">Thank you</h1>
       <p ${w("thanks_text")}</p>
       <p data-order-ref></p>
+      <p data-order-paid role="status"></p>
       <a class="btn btn-solid" href="index.html">Back to the home page</a>
     </div>
     <figure>${img("p25", "Fruit & Flora Vintage thrown over a bentwood chair beside orange flowers", { sizes: "(min-width: 60rem) 40vw, 100vw" })}</figure>

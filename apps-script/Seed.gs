@@ -265,7 +265,7 @@ var SEED = {
    "key": "ordering_how",
    "page": "Other pages",
    "label": "Ordering page, how ordering works",
-   "text": "Choose your painting and size, add it to your bag, and pay on PayFast’s secure page by card or instant EFT. You’ll get an email with your order straight away, and another when it is on its way."
+   "text": "Choose your painting and size, add it to your bag, and pay by card on Yoco’s secure page. You’ll get an email with your order straight away, and another when it is on its way."
   },
   {
    "key": "thanks_text",
