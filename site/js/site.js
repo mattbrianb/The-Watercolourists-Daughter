@@ -59,12 +59,17 @@
   function apply() {
     // the contact email comes from Settings; nothing shows until there is one
     const mail = String(C.settings.contact_email || "").trim();
-    $$("[data-contact]").forEach((el) => { el.hidden = !mail; });
+    $$("[data-contact]").forEach((el) => {
+      const appearing = el.hidden && mail;
+      el.hidden = !mail;
+      // the browser can't jump to a hidden section, so a link to #contact needs a second go once it shows
+      if (appearing && el.id && location.hash === `#${el.id}`) requestAnimationFrame(() => el.scrollIntoView());
+    });
     $$("[data-contact-link]").forEach((a) => {
       a.hidden = !mail;
       if (!mail) return;
-      a.href = `mailto:${mail}`;
-      if ("contactText" in a.dataset) a.textContent = mail;
+      // the address itself opens an email; the footer link goes to the Questions section
+      if ("contactText" in a.dataset) { a.href = `mailto:${mail}`; a.textContent = mail; }
     });
     $$("[data-w]").forEach((el) => { const k = el.dataset.w; if (k in C.words) el.innerHTML = fmt(C.words[k]); });
     $$("[data-wb]").forEach((el) => { const k = el.dataset.wb; if (k in C.words) el.innerHTML = fmt(C.words[k], true); });
