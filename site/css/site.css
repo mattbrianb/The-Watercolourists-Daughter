@@ -356,10 +356,6 @@ body.bag-lock { overflow: hidden; }
 /* size buttons answer the press */
 .size-opt:active .size-opt-box { transform: scale(0.97); }
 .size-opt-box { transition: border-color var(--dur-short) var(--ease-out), background-color var(--dur-short) var(--ease-out), transform var(--dur-micro) var(--ease-out); }
-/* the page's one scroll moment: the Dear Reader photograph unveils from the top, once (visible without script) */
-.js .letter-pic[data-reveal] img { clip-path: inset(0 0 100% 0); transform: scale(1.06); transition: clip-path 1100ms var(--ease-in-out), transform 1600ms var(--ease-out); }
-.js .letter-pic[data-reveal].is-in img { clip-path: inset(0 0 0 0); transform: none; }
-@media (prefers-reduced-motion: reduce) { .js .letter-pic[data-reveal] img { clip-path: none; transform: none; } }
 /* the letter's paragraphs come from the sheet as one block */
 .letter-body { display: grid; gap: var(--space-md); }
 

@@ -440,7 +440,7 @@ page("index.html", {
 
 <section class="letter" aria-labelledby="why-h">
   <div class="container letter-in">
-    <figure class="letter-pic" data-reveal>${img("p11", "Pink lilies from the Apples & Lilies painting, printed on cloth and draped over a fence", { sizes: "(min-width: 60rem) 40vw, 100vw" })}</figure>
+    <figure class="letter-pic">${img("p11", "Pink lilies from the Apples & Lilies painting, printed on cloth and draped over a fence", { sizes: "(min-width: 60rem) 40vw, 100vw" })}</figure>
     <div class="letter-text">
       <h2 id="why-h" class="why-lock"><span class="script">Why</span> limited edition</h2>
       <div class="letter-body" ${wb("why_short")}</div>

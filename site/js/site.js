@@ -451,13 +451,6 @@
     } catch { out.textContent = "That didn’t go through. Please try again."; }
   }));
 
-  // ================================================================ the one scroll moment
-  const reveal = $$("[data-reveal]");
-  if (reveal.length && "IntersectionObserver" in window) {
-    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("is-in"); io.unobserve(e.target); } }), { rootMargin: "0px 0px -15% 0px" });
-    reveal.forEach((el) => io.observe(el));
-  } else reveal.forEach((el) => el.classList.add("is-in"));
-
   window.addEventListener("storage", (e) => { if (e.key === "twd-bag") renderBag(); if (e.key === "twd-preview") loadContent(); });
   loadContent();
 })();
